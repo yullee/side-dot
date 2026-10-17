@@ -1,0 +1,5 @@
+.editor :global(.ProseMirror) {
+  min-height: 100vh;
+  border-radius: 8px;
+  outline: none;
+}
