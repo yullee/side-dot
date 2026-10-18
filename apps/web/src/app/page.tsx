@@ -6,7 +6,7 @@ export default function Home() {
     <div className={styles.page}>
       <main className={styles.main}>
         <h1>side.dot</h1>
-        <Editor />
+        <Editor room="default" />
       </main>
     </div>
   );
