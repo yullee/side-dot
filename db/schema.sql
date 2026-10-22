@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS documents (
+    name TEXT PRIMARY KEY,
+    state BYTEA NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

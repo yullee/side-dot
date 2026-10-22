@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: sidedot
+      POSTGRES_PASSWORD: sidedot_local
+      POSTGRES_DB: sidedot
+    volumes:
+      - sidedot-pgdata:/var/lib/postgresql/data
+
+volumes:
+  sidedot-pgdata:

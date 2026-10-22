@@ -7,10 +7,11 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:setup": "docker compose exec -T postgres psql -U sidedot -d sidedot < db/schema.sql"
   },
   "packageManager": "pnpm@10.27.0",
-  "private": "true",
+  "private": true,
   "devDependencies": {
     "prettier": "^3.9.10"
   }
