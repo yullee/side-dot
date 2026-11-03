@@ -6,9 +6,10 @@
     "dev": "tsx watch --env-file=.env src/index.ts"
   },
   "dependencies": {
-    "@y/websocket-server": "^0.1.5",
+    "lib0": "^0.2.119",
     "pg": "^8.23.1",
     "ws": "^8.22.0",
+    "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"
   },
   "devDependencies": {
