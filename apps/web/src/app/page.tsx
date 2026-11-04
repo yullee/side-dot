@@ -1,7 +1,12 @@
-import { redirect } from "next/navigation";
-import { connection } from "next/server";
+import { createNewDocument } from "./actions";
 
-export default async function Home() {
-  await connection();
-  redirect(`/docs/${crypto.randomUUID()}`);
+export default function Home() {
+  return (
+    <main>
+      <h1>side.dot</h1>
+      <form action={createNewDocument}>
+        <button type="submit">New document</button>
+      </form>
+    </main>
+  );
 }
