@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@side-dot/db": "workspace:*",
     "@side-dot/shared": "workspace:*",
     "next": "16.4.2",
     "prosemirror-commands": "^1.7.2",

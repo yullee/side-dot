@@ -45,6 +45,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@side-dot/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@side-dot/shared':
         specifier: workspace:*
         version: link:../../packages/shared
