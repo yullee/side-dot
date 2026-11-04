@@ -1,13 +1,7 @@
-import Editor from "@/editor/Editor";
-import styles from "./page.module.css";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
-export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <h1>side.dot</h1>
-        <Editor room="default" />
-      </main>
-    </div>
-  );
+export default async function Home() {
+  await connection();
+  redirect(`/docs/${crypto.randomUUID()}`);
 }

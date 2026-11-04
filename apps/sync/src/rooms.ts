@@ -10,6 +10,8 @@ import { bindState, writeState } from "./persistence.ts";
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
 const PING_INTERVAL_MS = 30_000; // 30 seconds
+const CLOSE_POLICY_VIOLATION = 1008;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Room = {
   doc: Y.Doc;
@@ -152,7 +154,14 @@ function removeConnection(name: string, room: Room, conn: WebSocket) {
 export function handleConnection(conn: WebSocket, req: IncomingMessage) {
   conn.binaryType = "arraybuffer";
 
-  const name = new URL(req.url ?? "/", "http://localhost").pathname.slice(1);
+  const path = new URL(req.url ?? "/", "http://localhost").pathname.slice(1);
+  if (!UUID.test(path)) {
+    conn.close(CLOSE_POLICY_VIOLATION, "invalid document id");
+    return;
+  }
+
+  // the same id in different cases must share one room
+  const name = path.toLowerCase();
   const room = getRoom(name);
   room.conns.set(conn, new Set());
 
