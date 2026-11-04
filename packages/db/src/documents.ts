@@ -27,16 +27,15 @@ export async function loadDocument(id: string): Promise<Uint8Array | null> {
   return result.rows[0]?.state ?? null;
 }
 
+// UPDATE only
 export async function saveDocument(
   id: string,
   state: Uint8Array,
-): Promise<void> {
-  await getPool().query(
-    `
-      INSERT INTO documents (id, state, updated_at)
-      VALUES ($1, $2, now())
-      ON CONFLICT (id) DO UPDATE SET state = excluded.state, updated_at = now()
-    `,
+): Promise<boolean> {
+  const result = await getPool().query(
+    "UPDATE documents SET state = $2, updated_at = now() WHERE id = $1",
     [id, Buffer.from(state)],
   );
+
+  return result.rowCount !== null && result.rowCount > 0;
 }

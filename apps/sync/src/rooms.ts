@@ -11,6 +11,9 @@ const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
 const PING_INTERVAL_MS = 30_000; // 30 seconds
 const CLOSE_POLICY_VIOLATION = 1008;
+const CLOSE_INTERNAL_ERROR = 1011;
+// 4404 mirrors HTTP 404 Not Found
+const CLOSE_NOT_FOUND = 4404;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Room = {
@@ -18,6 +21,8 @@ type Room = {
   awareness: awarenessProtocol.Awareness;
   conns: Map<WebSocket, Set<number>>;
   ready: Promise<void>;
+  // Connections are closed with this code and reason
+  loadError?: { code: number; reason: string };
 };
 
 type AwarenessChanges = {
@@ -59,7 +64,22 @@ function getRoom(name: string): Room {
 
   room.ready = (closing.get(name) ?? Promise.resolve())
     .then(() => bindState(name, doc))
-    .then(() => {
+    .then((result) => {
+      if (result === "missing") {
+        room.loadError = {
+          code: CLOSE_NOT_FOUND,
+          reason: "document not found",
+        };
+        return;
+      }
+      if (result === "failed") {
+        room.loadError = {
+          code: CLOSE_INTERNAL_ERROR,
+          reason: "failed to load document",
+        };
+        return;
+      }
+
       doc.on("update", (update: Uint8Array) => {
         const encoder = encoding.createEncoder();
         encoding.writeVarUint(encoder, MESSAGE_SYNC);
@@ -160,18 +180,22 @@ export function handleConnection(conn: WebSocket, req: IncomingMessage) {
     return;
   }
 
-  // the same id in different cases must share one room
+  // Ids are case-insensitive
   const name = path.toLowerCase();
   const room = getRoom(name);
   room.conns.set(conn, new Set());
 
   void room.ready.then(() => {
+    if (room.loadError) {
+      conn.close(room.loadError.code, room.loadError.reason);
+      return;
+    }
     if (room.conns.has(conn)) sendInitialState(room, conn);
   });
 
   conn.on("message", async (data) => {
     await room.ready;
-    if (!room.conns.has(conn)) return;
+    if (room.loadError || !room.conns.has(conn)) return;
 
     try {
       handleMessage(room, conn, new Uint8Array(data as ArrayBuffer));

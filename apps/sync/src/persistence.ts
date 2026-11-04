@@ -25,8 +25,11 @@ function flush(name: string) {
   room.saving = room.saving
     .then(async () => {
       const state = Y.encodeStateAsUpdate(room.doc);
-      await saveDocument(name, state);
-      console.log(`[save] room=${name} bytes=${state.byteLength}`);
+      if (await saveDocument(name, state)) {
+        console.log(`[save] room=${name} bytes=${state.byteLength}`);
+      } else {
+        console.warn(`[save] room=${name} skipped, document no longer exists`);
+      }
     })
     .catch((err) => {
       console.error(`[save] room=${name} failed`, err);
@@ -48,25 +51,30 @@ function schedule(name: string) {
   room.timer = setTimeout(() => void flush(name), delay);
 }
 
-export async function bindState(name: string, ydoc: Y.Doc): Promise<boolean> {
+export type BindResult = "loaded" | "missing" | "failed";
+
+export async function bindState(
+  name: string,
+  ydoc: Y.Doc,
+): Promise<BindResult> {
   try {
     const stored = await loadDocument(name);
-    if (stored) {
-      Y.applyUpdate(ydoc, stored);
-      console.log(`[load] room=${name} bytes=${stored.byteLength}`);
-    } else {
-      console.log(`[load] room=${name} new`);
+    if (!stored) {
+      console.warn(`[load] room=${name} not found`);
+      return "missing";
     }
+    Y.applyUpdate(ydoc, stored);
+    console.log(`[load] room=${name} bytes=${stored.byteLength}`);
   } catch (err) {
     console.error(`[load] room=${name} failed`, err);
-    return false;
+    return "failed";
   }
 
   rooms.set(name, { doc: ydoc, saving: Promise.resolve() });
   ydoc.on("update", () => {
     schedule(name);
   });
-  return true;
+  return "loaded";
 }
 
 export async function writeState(name: string) {
