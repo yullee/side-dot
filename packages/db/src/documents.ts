@@ -1,9 +1,7 @@
-import { getPool } from "@side-dot/db";
-
-const pool = getPool();
+import { getPool } from "./pool.ts";
 
 export async function loadDocument(id: string): Promise<Uint8Array | null> {
-  const result = await pool.query<{ state: Buffer }>(
+  const result = await getPool().query<{ state: Buffer }>(
     "SELECT state FROM documents WHERE id = $1",
     [id],
   );
@@ -15,7 +13,7 @@ export async function saveDocument(
   id: string,
   state: Uint8Array,
 ): Promise<void> {
-  await pool.query(
+  await getPool().query(
     `
       INSERT INTO documents (id, state, updated_at)
       VALUES ($1, $2, now())

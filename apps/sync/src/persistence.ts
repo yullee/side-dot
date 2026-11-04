@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { loadDocument, saveDocument } from "./db.ts";
+import { loadDocument, saveDocument } from "@side-dot/db";
 
 const DEBOUNCE_TIME = 2_000; // 2 seconds
 const MAX_WAIT_TIME = 10_000; // 10 seconds
