@@ -16,6 +16,7 @@ const rooms = new Map<string, Room>();
 function flush(name: string) {
   const room = rooms.get(name);
   if (!room) return Promise.resolve();
+  if (room.dirtySince === undefined) return room.saving;
 
   clearTimeout(room.timer);
   room.timer = undefined;
