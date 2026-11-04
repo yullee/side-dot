@@ -1,8 +1,6 @@
-import pg from "pg";
+import { getPool } from "@side-dot/db";
 
-const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
-});
+const pool = getPool();
 
 export async function loadDocument(name: string): Promise<Uint8Array | null> {
   const result = await pool.query<{ state: Buffer }>(

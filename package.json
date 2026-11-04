@@ -8,7 +8,7 @@
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:setup": "docker compose exec -T postgres psql -U sidedot -d sidedot < db/schema.sql"
+    "db:migrate": "pnpm --filter @side-dot/db migrate"
   },
   "packageManager": "pnpm@10.27.0",
   "private": true,
