@@ -7,3 +7,5 @@ export {
 export { upsertOrganization } from "./organizations.ts";
 export type { Organization } from "./organizations.ts";
 export { closePool, getPool } from "./pool.ts";
+export { getUser, getUserTokens, upsertUserWithTokens } from "./users.ts";
+export type { User, UserTokens } from "./users.ts";
