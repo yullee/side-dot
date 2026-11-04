@@ -4,11 +4,11 @@ import { useEffect, useRef } from "react";
 import * as Y from "yjs";
 import { baseKeymap } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
-import { schema } from "prosemirror-schema-basic";
 import { EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { WebsocketProvider } from "y-websocket";
 import { ySyncPlugin, yUndoPlugin, undo, redo } from "y-prosemirror";
+import { FRAGMENT_NAME, schema } from "./schema";
 import "prosemirror-view/style/prosemirror.css";
 import styles from "./Editor.module.css";
 
@@ -26,7 +26,7 @@ export default function Editor({ room }: Props) {
 
     const ydoc = new Y.Doc();
     const provider = new WebsocketProvider(SYNC_URL, room, ydoc);
-    const fragment = ydoc.getXmlFragment("prosemirror");
+    const fragment = ydoc.getXmlFragment(FRAGMENT_NAME);
 
     const state = EditorState.create({
       schema,
