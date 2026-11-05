@@ -1,21 +1,58 @@
 import { getPool } from "./pool.ts";
 
-export async function createDocument(state: Uint8Array): Promise<string> {
+export type DocumentSummary = {
+  id: string;
+  title: string;
+  updatedAt: Date;
+};
+
+export async function createDocument(
+  state: Uint8Array,
+  owner: { ownerId: string; organizationId: string },
+): Promise<string> {
   const result = await getPool().query<{ id: string }>(
-    "INSERT INTO documents (state) VALUES ($1) RETURNING id",
-    [Buffer.from(state)],
+    `
+    INSERT INTO documents (state, owner_id, organization_id)
+    VALUES ($1, $2, $3)
+    RETURNING id
+    `,
+    [Buffer.from(state), owner.ownerId, owner.organizationId],
   );
 
   return result.rows[0].id;
 }
 
-export async function hasDocument(id: string): Promise<boolean> {
-  const result = await getPool().query(
-    "SELECT 1 FROM documents WHERE id = $1",
-    [id],
+// Only returns the document in organizationId
+export async function getDocument(
+  id: string,
+  organizationId: string,
+): Promise<DocumentSummary | null> {
+  const result = await getPool().query<DocumentSummary>(
+    `
+    SELECT id, title, updated_at AS "updatedAt"
+    FROM documents
+    WHERE id = $1 AND organization_id = $2
+    `,
+    [id, organizationId],
   );
 
-  return result.rowCount !== null && result.rowCount > 0;
+  return result.rows[0] ?? null;
+}
+
+export async function getDocuments(
+  organizationId: string,
+): Promise<DocumentSummary[]> {
+  const result = await getPool().query<DocumentSummary>(
+    `
+    SELECT id, title, updated_at AS "updatedAt"
+    FROM documents
+    WHERE organization_id = $1
+    ORDER BY updated_at DESC
+    `,
+    [organizationId],
+  );
+
+  return result.rows;
 }
 
 export async function loadDocument(id: string): Promise<Uint8Array | null> {

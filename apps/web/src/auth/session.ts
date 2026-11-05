@@ -1,5 +1,6 @@
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 export const SESSION_COOKIE = "session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days, in seconds
@@ -56,4 +57,10 @@ export async function decodeSession(
 export async function getSession(): Promise<Session | null> {
   const store = await cookies();
   return decodeSession(store.get(SESSION_COOKIE)?.value);
+}
+
+export async function requireSession(): Promise<Session> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session;
 }

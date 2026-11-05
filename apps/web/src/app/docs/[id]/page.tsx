@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { hasDocument } from "@side-dot/db";
+import { getDocument } from "@side-dot/db";
+import { requireSession } from "@/auth/session";
 import Editor from "@/editor/Editor";
 import styles from "./page.module.css";
 
@@ -11,12 +12,16 @@ export default async function DocumentPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  if (!UUID.test(id) || !(await hasDocument(id))) notFound();
+  const session = await requireSession();
+  if (!UUID.test(id)) notFound();
+
+  const document = await getDocument(id, session.organizationId);
+  if (!document) notFound();
 
   return (
     <div className={styles.page}>
       <main className={styles.main}>
-        <h1>side.dot</h1>
+        <header>{document.title}</header>
         <Editor room={id} />
       </main>
     </div>
