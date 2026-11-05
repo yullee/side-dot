@@ -68,10 +68,15 @@ export async function loadDocument(id: string): Promise<Uint8Array | null> {
 export async function saveDocument(
   id: string,
   state: Uint8Array,
+  title: string,
 ): Promise<boolean> {
   const result = await getPool().query(
-    "UPDATE documents SET state = $2, updated_at = now() WHERE id = $1",
-    [id, Buffer.from(state)],
+    `
+    UPDATE documents
+    SET state = $2, title = $3, updated_at = now()
+    WHERE id = $1
+    `,
+    [id, Buffer.from(state), title],
   );
 
   return result.rowCount !== null && result.rowCount > 0;

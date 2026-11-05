@@ -17,6 +17,9 @@ importers:
       '@side-dot/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@side-dot/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       lib0:
         specifier: ^0.2.119
         version: 0.2.119

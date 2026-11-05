@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { loadDocument, saveDocument } from "@side-dot/db";
+import { extractTitle } from "./title.ts";
 
 const DEBOUNCE_TIME = 2_000; // 2 seconds
 const MAX_WAIT_TIME = 10_000; // 10 seconds
@@ -25,7 +26,7 @@ function flush(name: string) {
   room.saving = room.saving
     .then(async () => {
       const state = Y.encodeStateAsUpdate(room.doc);
-      if (await saveDocument(name, state)) {
+      if (await saveDocument(name, state, extractTitle(room.doc))) {
         console.log(`[save] room=${name} bytes=${state.byteLength}`);
       } else {
         console.warn(`[save] room=${name} skipped, document no longer exists`);
