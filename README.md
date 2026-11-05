@@ -19,15 +19,26 @@ cp apps/sync/.env.example apps/sync/.env
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-Then generate an encryption key and paste the output into `TOKEN_ENCRYPTION_KEYS` in `apps/web/.env.local`:
+Fill in `apps/web/.env.local`:
+
+Generate an encryption key and paste the output into `TOKEN_ENCRYPTION_KEYS`:
 
 ```sh
 node -e "console.log('1:' + require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-### 3. Start the database
+Generate a session secret and paste it into `AUTH_SECRET`:
 
-Postgres runs in Docker.
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Create an OAuth app in Linear:
+
+- Callback URL: `http://localhost:3000/api/auth/callback`
+- Paste its client ID and secret into `LINEAR_CLIENT_ID` and `LINEAR_CLIENT_SECRET`
+
+### 3. Start the database
 
 ```sh
 docker compose up -d
