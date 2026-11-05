@@ -20,6 +20,9 @@ importers:
       '@side-dot/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      jose:
+        specifier: ^6.2.15
+        version: 6.2.15
       lib0:
         specifier: ^0.2.119
         version: 0.2.119
