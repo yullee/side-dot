@@ -1,10 +1,11 @@
 import * as Y from "yjs";
 import { prosemirrorJSONToYDoc } from "y-prosemirror";
+import { TITLE_NODE } from "@side-dot/shared";
 import { FRAGMENT_NAME, schema } from "./schema";
 
 const INITIAL_CONTENT = {
   type: "doc",
-  content: [{ type: "heading", attrs: { level: 1 } }, { type: "paragraph" }],
+  content: [{ type: TITLE_NODE }, { type: "paragraph" }],
 };
 
 export function createInitialState(): Uint8Array {

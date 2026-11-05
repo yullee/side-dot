@@ -21,7 +21,6 @@ export default async function DocumentPage({
   return (
     <div className={styles.page}>
       <main className={styles.main}>
-        <header>{document.title}</header>
         <Editor room={id} />
       </main>
     </div>

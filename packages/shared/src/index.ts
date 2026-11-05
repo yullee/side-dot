@@ -6,3 +6,6 @@ export interface Issue {
   title: string;
   status: IssueStatus;
 }
+
+export const FRAGMENT_NAME = "prosemirror";
+export const TITLE_NODE = "title";

@@ -9,6 +9,7 @@ import { EditorView } from "prosemirror-view";
 import { WebsocketProvider } from "y-websocket";
 import { ySyncPlugin, yUndoPlugin, undo, redo } from "y-prosemirror";
 import { FRAGMENT_NAME, schema } from "./schema";
+import { titlePlaceholder } from "./title";
 import "prosemirror-view/style/prosemirror.css";
 import styles from "./Editor.module.css";
 
@@ -35,6 +36,7 @@ export default function Editor({ room }: Props) {
         yUndoPlugin(),
         keymap({ "Mod-z": undo, "Mod-Shift-z": redo, "Mod-y": redo }),
         keymap(baseKeymap),
+        titlePlaceholder(),
       ],
     });
 
