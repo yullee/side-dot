@@ -11,6 +11,7 @@
   "dependencies": {
     "@side-dot/db": "workspace:*",
     "@side-dot/shared": "workspace:*",
+    "jose": "^6.2.15",
     "next": "16.4.2",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-keymap": "^1.2.3",
