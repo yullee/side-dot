@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { getDocument } from "@side-dot/db";
+import { UUID } from "@side-dot/shared";
 import { requireSession } from "@/auth/session";
+import { createToken } from "@/auth/sync";
 import Editor from "@/editor/Editor";
 import styles from "./page.module.css";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function DocumentPage({
   params,
@@ -18,10 +18,16 @@ export default async function DocumentPage({
   const document = await getDocument(id, session.organizationId);
   if (!document) notFound();
 
+  const token = await createToken({
+    userId: session.userId,
+    organizationId: session.organizationId,
+    documentId: document.id,
+  });
+
   return (
     <div className={styles.page}>
       <main className={styles.main}>
-        <Editor room={id} />
+        <Editor documentId={document.id} token={token} />
       </main>
     </div>
   );

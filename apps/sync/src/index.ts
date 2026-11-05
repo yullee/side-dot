@@ -1,10 +1,14 @@
 import http from "node:http";
 import { WebSocketServer } from "ws";
+import { getSecret } from "./auth.ts";
 import { handleConnection } from "./rooms.ts";
 import { flushAll } from "./persistence.ts";
 
 const PORT = Number(process.env.PORT ?? 1234);
 const HOST = process.env.HOST ?? "127.0.0.1";
+
+// Throw at startup if SYNC_TOKEN_SECRET is missing
+getSecret();
 
 const server = http.createServer((_req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });

@@ -5,6 +5,9 @@ import * as awarenessProtocol from "y-protocols/awareness";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
 import { WebSocket } from "ws";
+import { getDocumentOrganizationId } from "@side-dot/db";
+import { UUID } from "@side-dot/shared";
+import { verifyToken } from "./auth.ts";
 import { bindState, writeState } from "./persistence.ts";
 
 const MESSAGE_SYNC = 0;
@@ -12,17 +15,17 @@ const MESSAGE_AWARENESS = 1;
 const PING_INTERVAL_MS = 30_000; // 30 seconds
 const CLOSE_POLICY_VIOLATION = 1008;
 const CLOSE_INTERNAL_ERROR = 1011;
-// 4404 mirrors HTTP 404 Not Found
+const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_NOT_FOUND = 4404;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type Rejection = { code: number; reason: string };
 
 type Room = {
   doc: Y.Doc;
   awareness: awarenessProtocol.Awareness;
   conns: Map<WebSocket, Set<number>>;
   ready: Promise<void>;
-  // Connections are closed with this code and reason
-  loadError?: { code: number; reason: string };
+  loadError?: Rejection;
 };
 
 type AwarenessChanges = {
@@ -171,31 +174,68 @@ function removeConnection(name: string, room: Room, conn: WebSocket) {
   closing.set(name, done);
 }
 
+async function authorize(
+  name: string,
+  token: string | null,
+): Promise<Rejection | null> {
+  const claims = await verifyToken(token, name);
+  if (!claims) return { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
+
+  // The document must still be in that organization
+  const organizationId = await getDocumentOrganizationId(name);
+  if (organizationId === null) {
+    return { code: CLOSE_NOT_FOUND, reason: "document not found" };
+  }
+  if (organizationId !== claims.organizationId) {
+    return { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
+  }
+  return null;
+}
+
 export function handleConnection(conn: WebSocket, req: IncomingMessage) {
   conn.binaryType = "arraybuffer";
 
-  const path = new URL(req.url ?? "/", "http://localhost").pathname.slice(1);
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const path = url.pathname.slice(1);
   if (!UUID.test(path)) {
     conn.close(CLOSE_POLICY_VIOLATION, "invalid document id");
     return;
   }
 
-  // Ids are case-insensitive
+  // UUIDs are case-insensitive
   const name = path.toLowerCase();
-  const room = getRoom(name);
-  room.conns.set(conn, new Set());
 
-  void room.ready.then(() => {
-    if (room.loadError) {
-      conn.close(room.loadError.code, room.loadError.reason);
-      return;
-    }
-    if (room.conns.has(conn)) sendInitialState(room, conn);
-  });
+  let room: Room | undefined;
+  const joined: Promise<Room | null> = authorize(
+    name,
+    url.searchParams.get("token"),
+  )
+    .catch((err): Rejection => {
+      console.error(`[auth] room=${name} failed`, err);
+      return { code: CLOSE_INTERNAL_ERROR, reason: "failed to authorize" };
+    })
+    .then(async (rejection) => {
+      if (rejection) {
+        conn.close(rejection.code, rejection.reason);
+        return null;
+      }
+      // The client may have disconnected during authorize
+      if (conn.readyState !== WebSocket.OPEN) return null;
+
+      room = getRoom(name);
+      room.conns.set(conn, new Set());
+      await room.ready;
+      if (room.loadError) {
+        conn.close(room.loadError.code, room.loadError.reason);
+        return null;
+      }
+      if (room.conns.has(conn)) sendInitialState(room, conn);
+      return room;
+    });
 
   conn.on("message", async (data) => {
-    await room.ready;
-    if (room.loadError || !room.conns.has(conn)) return;
+    const room = await joined;
+    if (!room || !room.conns.has(conn)) return;
 
     try {
       handleMessage(room, conn, new Uint8Array(data as ArrayBuffer));
@@ -223,6 +263,6 @@ export function handleConnection(conn: WebSocket, req: IncomingMessage) {
 
   conn.on("close", () => {
     clearInterval(ping);
-    removeConnection(name, room, conn);
+    if (room) removeConnection(name, room, conn);
   });
 }

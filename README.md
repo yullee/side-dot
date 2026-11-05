@@ -38,6 +38,9 @@ Create an OAuth app in Linear:
 - Callback URL: `http://localhost:3000/api/auth/callback`
 - Paste its client ID and secret into `LINEAR_CLIENT_ID` and `LINEAR_CLIENT_SECRET`
 
+Generate another `AUTH_SECRET` with the same command and paste it into `SYNC_TOKEN_SECRET` in both `apps/web/.env.local` and `apps/sync/.env`.
+The two values must match.
+
 ### 3. Start the database
 
 ```sh
