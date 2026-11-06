@@ -66,6 +66,15 @@ export async function getDocumentOrganizationId(
   return result.rows[0]?.organization_id ?? null;
 }
 
+export async function getDocumentOwnerId(id: string): Promise<string | null> {
+  const result = await getPool().query<{ owner_id: string }>(
+    "SELECT owner_id FROM documents WHERE id = $1",
+    [id],
+  );
+
+  return result.rows[0]?.owner_id ?? null;
+}
+
 export async function loadDocument(id: string): Promise<Uint8Array | null> {
   const result = await getPool().query<{ state: Buffer }>(
     "SELECT state FROM documents WHERE id = $1",

@@ -2,6 +2,7 @@ export {
   createDocument,
   getDocument,
   getDocumentOrganizationId,
+  getDocumentOwnerId,
   getDocuments,
   loadDocument,
   saveDocument,

@@ -8,6 +8,7 @@ import { WebSocket } from "ws";
 import { getDocumentOrganizationId } from "@side-dot/db";
 import { UUID } from "@side-dot/shared";
 import { verifyToken } from "./auth.ts";
+import { RoomIssues } from "./issues.ts";
 import { bindState, writeState } from "./persistence.ts";
 
 const MESSAGE_SYNC = 0;
@@ -26,6 +27,7 @@ type Room = {
   conns: Map<WebSocket, Set<number>>;
   ready: Promise<void>;
   loadError?: Rejection;
+  issues?: RoomIssues;
 };
 
 type AwarenessChanges = {
@@ -89,6 +91,8 @@ function getRoom(name: string): Room {
         syncProtocol.writeUpdate(encoder, update);
         broadcast(room, encoding.toUint8Array(encoder));
       });
+
+      if (rooms.get(name) === room) room.issues = new RoomIssues(name, doc);
     });
 
   awareness.on(
@@ -165,6 +169,7 @@ function removeConnection(name: string, room: Room, conn: WebSocket) {
   if (room.conns.size > 0) return;
 
   rooms.delete(name);
+  room.issues?.destroy();
   const done: Promise<void> = room.ready
     .then(() => writeState(name))
     .finally(() => {
