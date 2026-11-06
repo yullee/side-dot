@@ -3,7 +3,11 @@ import pg from "pg";
 let pool: pg.Pool | undefined;
 
 export function getPool() {
-  pool ??= new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  if (!pool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error("DATABASE_URL must be set");
+    pool = new pg.Pool({ connectionString });
+  }
   return pool;
 }
 
