@@ -1,6 +1,7 @@
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { isAllowlisted } from "./allowlist";
 
 export const SESSION_COOKIE = "session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days, in seconds
@@ -41,6 +42,8 @@ export async function verifySession(
     const { payload } = await jwtVerify<Session>(value, secret, {
       algorithms: ["HS256"],
     });
+
+    if (!isAllowlisted(payload.organizationId)) return null;
     return {
       userId: payload.userId,
       organizationId: payload.organizationId,

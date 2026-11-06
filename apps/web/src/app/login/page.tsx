@@ -2,6 +2,8 @@ const ERRORS: Record<string, string> = {
   cancelled: "Login was cancelled.",
   expired: "Login expired. Please try again.",
   failed: "Something went wrong. Please try again.",
+  not_allowed:
+    "This workspace doesn't have access. Please contact the administrator.",
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {

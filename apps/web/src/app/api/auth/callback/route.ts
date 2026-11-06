@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { upsertOrganization, upsertUserWithTokens } from "@side-dot/db";
+import { isAllowlisted } from "@/auth/allowlist";
 import { exchangeCode, fetchViewer, STATE_COOKIE } from "@/auth/linear";
 import { signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
 
@@ -18,7 +19,7 @@ function isExpectedState(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function fail(error: "cancelled" | "expired" | "failed") {
+function fail(error: "cancelled" | "expired" | "failed" | "not_allowed") {
   const response = redirectTo(`/login?error=${error}`);
   response.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
   return response;
@@ -48,6 +49,10 @@ export async function GET(request: NextRequest) {
   try {
     const tokens = await exchangeCode(code);
     const viewer = await fetchViewer(tokens.accessToken);
+    if (!isAllowlisted(viewer.organization.id)) {
+      console.info("[auth] organization not allowed", viewer.organization.id);
+      return fail("not_allowed");
+    }
 
     await upsertOrganization(viewer.organization);
     await upsertUserWithTokens(

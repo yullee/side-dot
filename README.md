@@ -61,6 +61,14 @@ pnpm db:migrate
 pnpm dev   # web + sync server
 ```
 
+## Allowed workspaces
+
+Only Linear workspaces listed in `ALLOWED_IDS` can log in.
+
+```
+ALLOWED_IDS=<id1>,<id2>
+```
+
 ## Encryption keys
 
 Linear tokens are stored encrypted. `TOKEN_ENCRYPTION_KEYS` holds the keys as `version:key`, separated by commas:
