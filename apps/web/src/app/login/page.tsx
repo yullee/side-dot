@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/auth/session";
+
 const ERRORS: Record<string, string> = {
   cancelled: "Login was cancelled.",
   expired: "Login expired. Please try again.",
@@ -7,6 +10,8 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  if (await getSession()) redirect("/");
+
   const { error } = await searchParams;
   const message = typeof error === "string" ? ERRORS[error] : undefined;
 

@@ -1,6 +1,13 @@
-import { jwtVerify, SignJWT } from "jose";
+import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
+import {
+  deleteExpiredSessions,
+  deleteSession,
+  findSession,
+  insertSession,
+} from "@side-dot/db";
 import { isAllowlisted } from "./allowlist";
 
 export const SESSION_COOKIE = "session";
@@ -14,53 +21,35 @@ export type Session = {
   avatarUrl: string | null;
 };
 
-function getSecret(): Uint8Array {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error("AUTH_SECRET must be at least 32 characters");
-  }
-  return new TextEncoder().encode(secret);
+export async function createSession(userId: string): Promise<string> {
+  await deleteExpiredSessions();
+
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + SESSION_MAX_AGE * 1000);
+  await insertSession(token, userId, expiresAt);
+  return token;
 }
 
-// A signed JWT, not encrypted: never put secrets
-export async function signSession(session: Session): Promise<string> {
-  return new SignJWT(session)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_MAX_AGE}s`)
-    .sign(getSecret());
-}
+export const getSession = cache(async (): Promise<Session | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
 
-export async function verifySession(
-  value: string | undefined,
-): Promise<Session | null> {
-  if (!value) return null;
-  // Check AUTH_SECRET before the try
-  const secret = getSecret();
-
-  try {
-    const { payload } = await jwtVerify<Session>(value, secret, {
-      algorithms: ["HS256"],
-    });
-
-    if (!isAllowlisted(payload.organizationId)) return null;
-    return {
-      userId: payload.userId,
-      organizationId: payload.organizationId,
-      organizationName: payload.organizationName,
-      name: payload.name,
-      avatarUrl: payload.avatarUrl,
-    };
-  } catch {
-    // Tampered, expired or malformed
+  const record = await findSession(token);
+  if (!record) return null;
+  if (record.expiresAt <= new Date()) {
+    await deleteSession(token);
     return null;
   }
-}
+  if (!isAllowlisted(record.organizationId)) return null;
 
-export async function getSession(): Promise<Session | null> {
-  const store = await cookies();
-  return verifySession(store.get(SESSION_COOKIE)?.value);
-}
+  return {
+    userId: record.userId,
+    organizationId: record.organizationId,
+    organizationName: record.organizationName,
+    name: record.name,
+    avatarUrl: record.avatarUrl,
+  };
+});
 
 export async function requireSession(): Promise<Session> {
   const session = await getSession();

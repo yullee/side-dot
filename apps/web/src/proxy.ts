@@ -1,26 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifySession, SESSION_COOKIE } from "@/auth/session";
+import { SESSION_COOKIE } from "@/auth/session";
 
-// Optimistic check: only checks the cookie signature, no database lookup
-export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const session = await verifySession(
-    request.cookies.get(SESSION_COOKIE)?.value,
-  );
-
-  if (pathname === "/login") {
-    return session
-      ? NextResponse.redirect(new URL("/", request.url))
-      : NextResponse.next();
+// Optimistic check: only whether the cookie exists, no database lookup
+export function proxy(request: NextRequest) {
+  if (
+    request.nextUrl.pathname === "/login" ||
+    request.cookies.has(SESSION_COOKIE)
+  ) {
+    return NextResponse.next();
   }
-  if (!session) {
-    const response = NextResponse.redirect(new URL("/login", request.url));
-    if (request.cookies.has(SESSION_COOKIE)) {
-      response.cookies.delete(SESSION_COOKIE);
-    }
-    return response;
-  }
-  return NextResponse.next();
+  return NextResponse.redirect(new URL("/login", request.url));
 }
 
 export const config = {

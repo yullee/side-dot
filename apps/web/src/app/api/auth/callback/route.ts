@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { upsertOrganization, upsertUserWithTokens } from "@side-dot/db";
 import { isAllowlisted } from "@/auth/allowlist";
 import { exchangeCode, fetchViewer, STATE_COOKIE } from "@/auth/linear";
-import { signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
+import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
 
 function redirectTo(path: string) {
   return NextResponse.redirect(new URL(path, process.env.APP_URL));
@@ -67,23 +67,13 @@ export async function GET(request: NextRequest) {
     );
 
     const response = redirectTo("/");
-    response.cookies.set(
-      SESSION_COOKIE,
-      await signSession({
-        userId: viewer.id,
-        organizationId: viewer.organization.id,
-        organizationName: viewer.organization.name,
-        name: viewer.name,
-        avatarUrl: viewer.avatarUrl,
-      }),
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: SESSION_MAX_AGE,
-      },
-    );
+    response.cookies.set(SESSION_COOKIE, await createSession(viewer.id), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_MAX_AGE,
+    });
     response.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
     return response;
   } catch (err) {

@@ -27,19 +27,16 @@ Generate an encryption key and paste the output into `TOKEN_ENCRYPTION_KEYS`:
 node -e "console.log('1:' + require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-Generate a session secret and paste it into `AUTH_SECRET`:
-
-```sh
-node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-```
-
 Create an OAuth app in Linear:
 
 - Callback URL: `http://localhost:3000/api/auth/callback`
 - Paste its client ID and secret into `LINEAR_CLIENT_ID` and `LINEAR_CLIENT_SECRET`
 
-Generate another `AUTH_SECRET` with the same command and paste it into `SYNC_TOKEN_SECRET` in both `apps/web/.env.local` and `apps/sync/.env`.
-The two values must match.
+Generate a secret and paste it into `SYNC_TOKEN_SECRET` in both `apps/web/.env.local` and `apps/sync/.env`.
+
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
 
 ### 3. Start the database
 
