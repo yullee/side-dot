@@ -1,5 +1,6 @@
 import http from "node:http";
 import { WebSocketServer } from "ws";
+import { getPool } from "@side-dot/db";
 import { getSecret } from "./auth.ts";
 import { handleConnection } from "./rooms.ts";
 import { flushAll } from "./persistence.ts";
@@ -7,13 +8,34 @@ import { flushAll } from "./persistence.ts";
 const PORT = Number(process.env.PORT ?? 1234);
 const HOST = process.env.HOST ?? "127.0.0.1";
 const MAX_PAYLOAD = 10 * 1024 * 1024; // 10 MB, down from the 100 MB default
+const HEALTH_TIMEOUT_MS = 2000;
 
 // Throw at startup if SYNC_TOKEN_SECRET is missing
 getSecret();
 
-const server = http.createServer((_req, res) => {
-  res.writeHead(200, { "Content-Type": "text/plain" });
-  res.end("ok");
+async function isDatabaseUp(): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("timeout")), HEALTH_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([getPool().query("SELECT 1"), timeout]);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.url !== "/healthz") {
+    res.writeHead(404).end();
+    return;
+  }
+  const healthy = !shuttingDown && (await isDatabaseUp());
+  res.writeHead(healthy ? 200 : 503, { "Content-Type": "text/plain" });
+  res.end(healthy ? "ok" : "unavailable");
 });
 
 const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD });
