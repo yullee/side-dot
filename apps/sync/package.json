@@ -3,13 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file=.env src/index.ts"
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "start": "tsx src/index.ts"
   },
   "dependencies": {
     "@side-dot/db": "workspace:*",
     "@side-dot/shared": "workspace:*",
     "jose": "^6.2.15",
     "lib0": "^0.2.119",
+    "tsx": "^4.23.15",
     "ws": "^8.22.0",
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"
@@ -17,7 +19,6 @@
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/ws": "^8.18.2",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }
 }
