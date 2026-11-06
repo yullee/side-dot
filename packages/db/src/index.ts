@@ -18,5 +18,5 @@ export {
   insertSession,
 } from "./sessions.ts";
 export type { SessionRecord } from "./sessions.ts";
-export { getUser, getUserTokens, upsertUserWithTokens } from "./users.ts";
-export type { User, UserTokens } from "./users.ts";
+export { getUser } from "./users.ts";
+export type { User } from "./users.ts";

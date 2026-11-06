@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { upsertOrganization, upsertUserWithTokens } from "@side-dot/db";
+import { upsertOrganization } from "@side-dot/db";
+import { upsertUser } from "@side-dot/db/tokens";
 import { isAllowlisted } from "@/auth/allowlist";
 import { exchangeCode, fetchViewer, STATE_COOKIE } from "@/auth/linear";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
     }
 
     await upsertOrganization(viewer.organization);
-    await upsertUserWithTokens(
+    await upsertUser(
       {
         id: viewer.id,
         organizationId: viewer.organization.id,
