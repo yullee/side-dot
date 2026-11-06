@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { upsertOrganization, upsertUserWithTokens } from "@side-dot/db";
 import { exchangeCode, fetchViewer, STATE_COOKIE } from "@/auth/linear";
-import { encodeSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
+import { signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
 
 function redirectTo(path: string) {
   return NextResponse.redirect(new URL(path, process.env.APP_URL));
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
     const response = redirectTo("/");
     response.cookies.set(
       SESSION_COOKIE,
-      await encodeSession({
+      await signSession({
         userId: viewer.id,
         organizationId: viewer.organization.id,
         organizationName: viewer.organization.name,

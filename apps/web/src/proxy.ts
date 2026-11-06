@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { decodeSession, SESSION_COOKIE } from "@/auth/session";
+import { verifySession, SESSION_COOKIE } from "@/auth/session";
 
 // Optimistic check: only checks the cookie signature, no database lookup
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const session = await decodeSession(
+  const session = await verifySession(
     request.cookies.get(SESSION_COOKIE)?.value,
   );
 

@@ -22,7 +22,7 @@ function getSecret(): Uint8Array {
 }
 
 // A signed JWT, not encrypted: never put secrets
-export async function encodeSession(session: Session): Promise<string> {
+export async function signSession(session: Session): Promise<string> {
   return new SignJWT(session)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -30,7 +30,7 @@ export async function encodeSession(session: Session): Promise<string> {
     .sign(getSecret());
 }
 
-export async function decodeSession(
+export async function verifySession(
   value: string | undefined,
 ): Promise<Session | null> {
   if (!value) return null;
@@ -56,7 +56,7 @@ export async function decodeSession(
 
 export async function getSession(): Promise<Session | null> {
   const store = await cookies();
-  return decodeSession(store.get(SESSION_COOKIE)?.value);
+  return verifySession(store.get(SESSION_COOKIE)?.value);
 }
 
 export async function requireSession(): Promise<Session> {
