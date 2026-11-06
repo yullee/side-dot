@@ -13,7 +13,7 @@ import { titlePlaceholder } from "./title";
 import "prosemirror-view/style/prosemirror.css";
 import styles from "./Editor.module.css";
 
-const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL ?? "ws://localhost:1234";
+const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL!;
 const TOKEN_REFRESH_MS = 4 * 60 * 1000; // 4 minutes, before the 5-minute expiry
 
 type Props = {
