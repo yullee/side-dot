@@ -1,14 +1,190 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --font-sans:
-    "Pretendard Variable", -apple-system, BlinkMacSystemFont, system-ui,
-    sans-serif;
-}
+  /* Primitives */
+  --neutral-1: #ffffff;
+  --neutral-2: #fafafa;
+  --neutral-3: #f4f4f4;
+  --neutral-4: #ededed;
+  --neutral-5: #e6e6e6;
+  --neutral-6: #dedede;
+  --neutral-7: #cfcfcf;
+  --neutral-8: #bcbcbc;
+  --neutral-9: #969696;
+  --neutral-10: #666666;
+  --neutral-11: #4d4d4d;
+  --neutral-12: #141414;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --accent-9: #262626;
+  --accent-10: #383838;
+  --accent-11: #4a4a4a;
+  --on-accent: #ffffff;
+
+  --red-2: #fad8cc;
+  --red-6: #c2705c;
+  --red-8: #b8361f;
+  --red-9: #9c3b23;
+  --red-10: #9c3b23;
+  --red-11: #6b2614;
+
+  --amber-2: #fbe9a9;
+  --amber-6: #c79b4a;
+  --amber-9: #84600f;
+  --amber-11: #5c4308;
+
+  --green-2: #d5ebc8;
+  --green-6: #6d9b84;
+  --green-9: #35654f;
+  --green-11: #234436;
+
+  --blue-2: #d6e3f2;
+  --blue-6: #7b8fa3;
+  --blue-9: #3f5668;
+  --blue-11: #2b3c49;
+
+  --on-status: #ffffff;
+  --scrim-ink: rgba(24, 23, 20, 0.24);
+
+  --sand-6: #e2c9a3;
+
+  /* Surfaces */
+  --surface-canvas: var(--neutral-2);
+  --surface-app: var(--neutral-3);
+  --surface-raised: var(--neutral-1);
+  --surface-sunken: var(--neutral-3);
+  --surface-hover: var(--neutral-3);
+  --surface-active: var(--neutral-5);
+  --surface-inverse: var(--neutral-12);
+  --surface-overlay: var(--scrim-ink);
+
+  /* Text */
+  --text-primary: var(--neutral-12);
+  --text-secondary: var(--neutral-11);
+  --text-muted: var(--neutral-10);
+  --text-disabled: var(--neutral-9);
+  --text-on-accent: var(--on-accent);
+  --text-on-status: var(--on-status);
+  --text-on-inverse: var(--neutral-1);
+  --text-accent: var(--accent-text);
+  --text-link: var(--accent-text);
+  --text-success: var(--green-9);
+  --text-danger: var(--red-9);
+  --text-warning: var(--amber-9);
+  --text-info: var(--blue-9);
+
+  /* Borders */
+  --border-subtle: var(--neutral-4);
+  --border-default: var(--neutral-6);
+  --border-strong: var(--neutral-8);
+  --border-accent: var(--accent-9);
+  --border-focus: var(--accent-9);
+  --border-width: 1px;
+
+  /* Accent */
+  --accent-2: var(--neutral-3);
+  --accent-6: var(--neutral-8);
+  --accent-text: var(--neutral-12);
+  --accent-solid: var(--accent-9);
+  --accent-solid-hover: var(--accent-10);
+  --accent-solid-active: var(--accent-11);
+  --accent-soft: var(--accent-2);
+  --accent-on-soft: var(--accent-11);
+
+  /* Logo */
+  --brand-mark: var(--sand-6);
+
+  /* Status */
+  --success-solid: var(--green-9);
+  --success-soft: var(--green-2);
+  --success-on-soft: var(--green-11);
+  --danger-solid: var(--red-8);
+  --danger-hover: var(--red-10);
+  --danger-soft: var(--red-2);
+  --danger-on-soft: var(--red-11);
+  --warning-solid: var(--amber-9);
+  --warning-soft: var(--amber-2);
+  --warning-on-soft: var(--amber-11);
+  --info-solid: var(--blue-9);
+  --info-soft: var(--blue-2);
+  --info-on-soft: var(--blue-11);
+
+  /* Type */
+  --font-sans:
+    "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --font-size-display-lg: 58px;
+  --font-size-display-md: 42px;
+  --font-size-display-sm: 30px;
+  --font-size-heading-lg: 22px;
+  --font-size-heading-md: 18px;
+  --font-size-heading-sm: 16px;
+  --font-size-body-lg: 16px;
+  --font-size-body-md: 15px;
+  --font-size-body-sm: 14px;
+  --font-size-body-xs: 13px;
+  --font-size-caption: 12px;
+  --font-size-micro: 11px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+
+  --line-height-display: 1;
+  --line-height-heading: 1.28;
+  --line-height-body: 1.55;
+  --line-height-tight: 1.2;
+  --line-height-flat: 1;
+
+  --tracking-display-lg: -0.032em;
+  --tracking-display: -0.028em;
+  --tracking-heading: -0.011em;
+  --tracking-body: 0em;
+  --tracking-caps: 0.06em;
+
+  /* Spacing */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-window: 28px;
+  --radius-panel: 22px;
+  --radius-full: 9999px;
+
+  /* Shadow */
+  --shadow-none: none;
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.1), 0 3px 10px rgba(0, 0, 0, 0.05);
+  --shadow-overlay:
+    0 22px 60px rgba(0, 0, 0, 0.14), 0 4px 14px rgba(0, 0, 0, 0.06);
+  --shadow-window:
+    0 40px 90px -20px rgba(0, 0, 0, 0.22), 0 12px 30px -12px rgba(0, 0, 0, 0.1);
+
+  /* Controls */
+  --control-height-xs: 24px;
+  --control-height-sm: 32px;
+  --control-height-md: 40px;
+  --control-height-lg: 48px;
+
+  /* Layout */
+  --grid-columns-mobile: 4;
+  --grid-columns-tablet: 8;
+  --grid-columns-desktop: 12;
+  --grid-gutter-mobile: 16px;
+  --grid-gutter: 24px;
+  --container-max: 1200px;
 }

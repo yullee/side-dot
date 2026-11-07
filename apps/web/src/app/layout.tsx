@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getSession } from "@/auth/session";
 import { Sidebar } from "@/components/Sidebar";
-import "@essenti/ui/tokens.css";
 import "@essenti/ui/font.css";
+import "@essenti/ui/tokens.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
