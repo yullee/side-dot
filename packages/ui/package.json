@@ -3,11 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     "./font.css": "./src/styles/font.css",
     "./tokens.css": "./src/styles/tokens.css"
   },
   "dependencies": {
     "pretendard": "^1.3.9"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "react": "19.3.0",
+    "typescript": "^5"
   }
 }
