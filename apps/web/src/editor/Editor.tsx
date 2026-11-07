@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import { baseKeymap } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
@@ -8,7 +8,10 @@ import { EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import { WebsocketProvider } from "y-websocket";
 import { ySyncPlugin, yUndoPlugin, undo, redo } from "y-prosemirror";
+import { ISSUE_LINK_MARK, ISSUES_MAP_NAME } from "@side-dot/shared";
 import { FRAGMENT_NAME, schema } from "./schema";
+import IssueSearch, { type IssueResult } from "./IssueSearch";
+import LinkedIssues from "./LinkedIssues";
 import { titlePlaceholder } from "./title";
 import "prosemirror-view/style/prosemirror.css";
 import styles from "./Editor.module.css";
@@ -16,16 +19,51 @@ import styles from "./Editor.module.css";
 const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL!;
 const TOKEN_REFRESH_MS = 4 * 60 * 1000; // 4 minutes, before the 5-minute expiry
 
+function canLinkIssue(state: EditorState): boolean {
+  const { from, to, empty } = state.selection;
+  if (empty) return false;
+  const type = state.schema.marks[ISSUE_LINK_MARK];
+  let allowed = false;
+  state.doc.nodesBetween(from, to, (node, _pos, parent) => {
+    if (allowed) return false;
+    if (node.isText && parent?.type.allowsMarkType(type)) allowed = true;
+  });
+  return allowed;
+}
+
+function linkedIssueIds(state: EditorState): string[] {
+  const ids = new Set<string>();
+  state.doc.descendants((node) => {
+    for (const mark of node.marks) {
+      if (mark.type.name === ISSUE_LINK_MARK) ids.add(mark.attrs.issueId);
+    }
+  });
+  return [...ids];
+}
+
 type Props = {
   documentId: string;
   token: string;
 };
 
 export default function Editor({ documentId, token }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView>(null);
+  const [canLink, setCanLink] = useState(false);
+  const [linkedIds, setLinkedIds] = useState<string[]>([]);
+  const [entries, setEntries] = useState<Record<string, unknown>>({});
+
+  const linkIssue = (issue: IssueResult) => {
+    const view = viewRef.current;
+    if (!view || !canLinkIssue(view.state)) return;
+    const { from, to } = view.state.selection;
+    const mark = schema.marks[ISSUE_LINK_MARK].create({ issueId: issue.id });
+    view.dispatch(view.state.tr.addMark(from, to, mark));
+    view.focus();
+  };
 
   useEffect(() => {
-    if (!ref.current) return;
+    if (!containerRef.current) return;
 
     const ydoc = new Y.Doc();
     const provider = new WebsocketProvider(SYNC_URL, documentId, ydoc, {
@@ -60,16 +98,39 @@ export default function Editor({ documentId, token }: Props) {
       ],
     });
 
-    const view = new EditorView(ref.current, { state });
+    const view = new EditorView(containerRef.current, {
+      state,
+      dispatchTransaction(this: EditorView, tr) {
+        const next = this.state.apply(tr);
+        this.updateState(next);
+        setCanLink(canLinkIssue(next));
+        if (tr.docChanged) {
+          const ids = linkedIssueIds(next);
+          setLinkedIds((prev) => (prev.join() === ids.join() ? prev : ids));
+        }
+      },
+    });
+    viewRef.current = view;
     view.focus();
+    const issues = ydoc.getMap<unknown>(ISSUES_MAP_NAME);
+    const updateEntries = () => setEntries(issues.toJSON());
+    issues.observe(updateEntries);
 
     return () => {
       clearInterval(refreshTimer);
+      issues.unobserve(updateEntries);
+      viewRef.current = null;
       view.destroy();
       provider.destroy();
       ydoc.destroy();
     };
   }, [documentId, token]);
 
-  return <div ref={ref} className={styles.editor} />;
+  return (
+    <>
+      <IssueSearch canSelect={canLink} onSelect={linkIssue} />
+      <div ref={containerRef} className={styles.editor} />
+      <LinkedIssues ids={linkedIds} entries={entries} />
+    </>
+  );
 }

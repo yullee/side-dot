@@ -1,6 +1,6 @@
 import { Schema } from "prosemirror-model";
 import { schema as basicSchema } from "prosemirror-schema-basic";
-import { TITLE_NODE } from "@side-dot/shared";
+import { ISSUE_LINK_MARK, TITLE_NODE } from "@side-dot/shared";
 
 export { FRAGMENT_NAME } from "@side-dot/shared";
 
@@ -14,5 +14,9 @@ export const schema = new Schema({
       parseDOM: [{ tag: "h1[data-title]", priority: 60 }],
       toDOM: () => ["h1", { "data-title": "" }, 0],
     }),
-  marks: basicSchema.spec.marks,
+  marks: basicSchema.spec.marks.addToEnd(ISSUE_LINK_MARK, {
+    attrs: { issueId: {} },
+    excludes: "",
+    toDOM: (mark) => ["span", { "data-issue-id": mark.attrs.issueId }, 0],
+  }),
 });
