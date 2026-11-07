@@ -118,3 +118,41 @@ export async function fetchViewer(accessToken: string): Promise<Viewer> {
   }
   return body.data.viewer;
 }
+
+export type IssueSearchResult = {
+  id: string;
+  identifier: string;
+  title: string;
+};
+
+const ISSUE_FIELDS = "nodes { id identifier title }";
+
+export async function searchIssues(
+  accessToken: string,
+  term: string,
+): Promise<IssueSearchResult[]> {
+  const query = term
+    ? `query ($term: String!) { result: searchIssues(term: $term, first: 20) { ${ISSUE_FIELDS} } }`
+    : `query { result: issues(first: 20, orderBy: updatedAt) { ${ISSUE_FIELDS} } }`;
+
+  const response = await fetch("https://api.linear.app/graphql", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ query, variables: term ? { term } : {} }),
+  });
+  if (!response.ok) {
+    throw new Error(`issue search failed: ${response.status}`);
+  }
+
+  const body = (await response.json()) as {
+    data?: { result: { nodes: IssueSearchResult[] } };
+    errors?: { message: string }[];
+  };
+  if (!body.data) {
+    throw new Error(`issue search failed: ${body.errors?.[0]?.message}`);
+  }
+  return body.data.result.nodes;
+}
