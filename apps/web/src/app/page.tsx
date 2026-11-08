@@ -6,7 +6,7 @@ import { getDocuments } from "@side-dot/db";
 import { requireSession } from "@/auth/session";
 import { AppPage } from "@/components/AppPage/AppPage";
 
-import { createNewDocument } from "./actions";
+import { createDocumentAction } from "./actions";
 
 export default async function Home() {
   const session = await requireSession();
@@ -16,7 +16,7 @@ export default async function Home() {
     <AppPage
       title="Documents"
       end={
-        <form action={createNewDocument}>
+        <form action={createDocumentAction}>
           <Button type="submit" variant="primary" size="sm">
             New document
           </Button>

@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 
-import { loadDocument, saveDocument } from "@side-dot/db";
+import { getDocumentState, updateDocumentState } from "@side-dot/db";
 
 import { extractTitle } from "./title.ts";
 
@@ -28,7 +28,7 @@ function flush(name: string) {
   room.saving = room.saving
     .then(async () => {
       const state = Y.encodeStateAsUpdate(room.doc);
-      if (await saveDocument(name, state, extractTitle(room.doc))) {
+      if (await updateDocumentState(name, state, extractTitle(room.doc))) {
         console.log(`[save] room=${name} bytes=${state.byteLength}`);
       } else {
         console.warn(`[save] room=${name} skipped, document no longer exists`);
@@ -61,7 +61,7 @@ export async function bindState(
   ydoc: Y.Doc,
 ): Promise<BindResult> {
   try {
-    const stored = await loadDocument(name);
+    const stored = await getDocumentState(name);
     if (!stored) {
       console.warn(`[load] room=${name} not found`);
       return "missing";

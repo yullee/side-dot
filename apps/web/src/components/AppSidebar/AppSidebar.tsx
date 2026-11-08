@@ -21,7 +21,7 @@ export function AppSidebar({ session, defaultCollapsed }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
 
-  function toggleCollapsed() {
+  function handleToggle() {
     const nextCollapsed = !collapsed;
     setCollapsed(nextCollapsed);
     document.cookie = `${SIDEBAR_COLLAPSED_COOKIE}=${nextCollapsed ? 1 : 0}; path=/; max-age=${SIDEBAR_COLLAPSED_MAX_AGE}`;
@@ -42,7 +42,7 @@ export function AppSidebar({ session, defaultCollapsed }: Props) {
             size="sm"
             className={styles.toggle}
             title={toggleLabel}
-            onClick={toggleCollapsed}
+            onClick={handleToggle}
           >
             <SidebarSimpleIcon size={18} weight="light" />
           </Button>

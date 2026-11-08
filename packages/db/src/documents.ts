@@ -6,7 +6,7 @@ export type DocumentSummary = {
   updatedAt: Date;
 };
 
-export async function createDocument(
+export async function insertDocument(
   state: Uint8Array,
   owner: { ownerId: string; organizationId: string },
 ): Promise<string> {
@@ -75,7 +75,7 @@ export async function getDocumentOwnerId(id: string): Promise<string | null> {
   return result.rows[0]?.owner_id ?? null;
 }
 
-export async function loadDocument(id: string): Promise<Uint8Array | null> {
+export async function getDocumentState(id: string): Promise<Uint8Array | null> {
   const result = await getPool().query<{ state: Buffer }>(
     "SELECT state FROM documents WHERE id = $1",
     [id],
@@ -85,7 +85,7 @@ export async function loadDocument(id: string): Promise<Uint8Array | null> {
 }
 
 // UPDATE only
-export async function saveDocument(
+export async function updateDocumentState(
   id: string,
   state: Uint8Array,
   title: string,

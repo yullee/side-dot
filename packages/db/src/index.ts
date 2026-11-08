@@ -1,11 +1,11 @@
 export {
-  createDocument,
+  insertDocument,
   getDocument,
   getDocumentOrganizationId,
   getDocumentOwnerId,
   getDocuments,
-  loadDocument,
-  saveDocument,
+  getDocumentState,
+  updateDocumentState,
 } from "./documents.ts";
 export type { DocumentSummary } from "./documents.ts";
 export { upsertOrganization } from "./organizations.ts";
@@ -15,7 +15,7 @@ export {
   deleteExpiredSessions,
   deleteSession,
   deleteUserSessions,
-  findSession,
+  getSessionByToken,
   insertSession,
 } from "./sessions.ts";
 export type { SessionRecord } from "./sessions.ts";

@@ -26,7 +26,7 @@ export async function insertSession(
   );
 }
 
-export async function findSession(
+export async function getSessionByToken(
   token: string,
 ): Promise<SessionRecord | null> {
   const result = await getPool().query<SessionRecord>(

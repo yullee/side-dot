@@ -6,7 +6,7 @@ import { cache } from "react";
 import {
   deleteExpiredSessions,
   deleteSession,
-  findSession,
+  getSessionByToken,
   insertSession,
 } from "@side-dot/db";
 
@@ -36,7 +36,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const record = await findSession(token);
+  const record = await getSessionByToken(token);
   if (!record) return null;
   if (record.expiresAt <= new Date()) {
     await deleteSession(token);
