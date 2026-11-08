@@ -19,9 +19,7 @@ export async function AppShell({ session, children }: Props) {
   return (
     <div className={styles.root}>
       <AppSidebar session={session} defaultCollapsed={sidebarCollapsed} />
-      <div className={styles.main}>
-        <div className={styles.body}>{children}</div>
-      </div>
+      <div className={styles.main}>{children}</div>
     </div>
   );
 }

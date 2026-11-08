@@ -4,6 +4,7 @@ import { Button } from "@essenti/ui";
 import { getDocuments } from "@side-dot/db";
 
 import { requireSession } from "@/auth/session";
+import { AppPage } from "@/components/AppPage/AppPage";
 
 import { createNewDocument } from "./actions";
 
@@ -12,13 +13,16 @@ export default async function Home() {
   const documents = await getDocuments(session.organizationId);
 
   return (
-    <main>
-      <h1>side.dot</h1>
-      <form action={createNewDocument}>
-        <Button type="submit" variant="primary">
-          New document
-        </Button>
-      </form>
+    <AppPage
+      title="Documents"
+      end={
+        <form action={createNewDocument}>
+          <Button type="submit" variant="primary" size="sm">
+            New document
+          </Button>
+        </form>
+      }
+    >
       <ul>
         {documents.map((document) => (
           <li key={document.id}>
@@ -26,6 +30,6 @@ export default async function Home() {
           </li>
         ))}
       </ul>
-    </main>
+    </AppPage>
   );
 }

@@ -5,6 +5,7 @@ import { UUID } from "@side-dot/shared";
 
 import { requireSession } from "@/auth/session";
 import { createToken } from "@/auth/sync";
+import { AppPage } from "@/components/AppPage/AppPage";
 import Editor from "@/features/editor/Editor";
 
 import styles from "./page.module.css";
@@ -28,10 +29,12 @@ export default async function DocumentPage({
   });
 
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Editor documentId={document.id} token={token} />
-      </main>
-    </div>
+    <AppPage title={document.title}>
+      <div className={styles.page}>
+        <div className={styles.main}>
+          <Editor documentId={document.id} token={token} />
+        </div>
+      </div>
+    </AppPage>
   );
 }
