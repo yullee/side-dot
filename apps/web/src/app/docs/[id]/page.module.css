@@ -13,12 +13,12 @@
 .main {
   display: flex;
   flex: 1;
+  flex-direction: column;
   width: 100%;
   max-width: 800px;
-  flex-direction: column;
+  padding: 120px 60px;
   gap: 24px;
   background-color: var(--foreground);
-  padding: 120px 60px;
 }
 
 @media (max-width: 600px) {
