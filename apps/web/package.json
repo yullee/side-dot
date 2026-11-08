@@ -9,9 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@essenti/ui": "workspace:*",
+    "@phosphor-icons/react": "^2.1.10",
     "@side-dot/db": "workspace:*",
     "@side-dot/shared": "workspace:*",
-    "@essenti/ui": "workspace:*",
     "jose": "^6.2.15",
     "next": "16.4.2",
     "prosemirror-commands": "^1.7.2",
