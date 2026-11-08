@@ -1,0 +1,84 @@
+@layer essenti {
+  .es-button {
+    --_bg: var(--surface-raised);
+    --_bg-hover: var(--surface-hover);
+    --_bg-active: var(--surface-active);
+    --_border: var(--border-default);
+    --_border-hover: var(--border-strong);
+    --_fg: var(--text-primary);
+    --_fg-hover: var(--_fg);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--control-height-md);
+    padding: 0 var(--space-4);
+    gap: var(--space-2);
+    border: var(--border-width) solid var(--_border);
+    border-radius: var(--radius-pill);
+    background: var(--_bg);
+    color: var(--_fg);
+    font-weight: var(--weight-medium);
+    font-size: var(--font-size-body-sm);
+    line-height: var(--line-height-flat);
+    font-family: var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: var(--transition-colors);
+  }
+
+  .es-button:hover:not(:disabled) {
+    border-color: var(--_border-hover);
+    background: var(--_bg-hover);
+    color: var(--_fg-hover);
+  }
+
+  .es-button:active:not(:disabled) {
+    background: var(--_bg-active);
+  }
+
+  .es-button:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--ring-accent);
+  }
+
+  .es-button:is(:disabled) {
+    cursor: not-allowed;
+    opacity: var(--opacity-disabled);
+  }
+
+  .es-button[data-size="sm"] {
+    height: var(--control-height-sm);
+    padding: 0 var(--space-3);
+    font-size: var(--font-size-caption);
+  }
+
+  .es-button[data-size="lg"] {
+    height: var(--control-height-lg);
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-body-lg);
+  }
+
+  .es-button[data-variant="primary"] {
+    --_bg: var(--accent-solid);
+    --_bg-hover: var(--accent-solid-hover);
+    --_bg-active: var(--accent-solid-active);
+    --_border: transparent;
+    --_border-hover: transparent;
+    --_fg: var(--text-on-accent);
+  }
+
+  .es-button[data-variant="ghost"] {
+    --_bg: transparent;
+    --_border: transparent;
+    --_border-hover: transparent;
+    --_fg: var(--text-secondary);
+    --_fg-hover: var(--text-primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .es-button {
+      transition: none;
+    }
+  }
+}

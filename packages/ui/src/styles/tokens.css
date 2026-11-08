@@ -165,6 +165,7 @@
     --radius-2xl: 28px;
     --radius-window: 28px;
     --radius-panel: 22px;
+    --radius-pill: var(--radius-full);
     --radius-full: 9999px;
 
     /* Shadow */
@@ -176,11 +177,25 @@
       0 40px 90px -20px rgba(0, 0, 0, 0.22),
       0 12px 30px -12px rgba(0, 0, 0, 0.1);
 
+    /* Motion */
+    --duration-fast: 120ms;
+    --duration-base: 180ms;
+    --duration-slow: 260ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.45, 0, 0.15, 1);
+    --transition-colors:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+
     /* Controls */
     --control-height-xs: 24px;
     --control-height-sm: 32px;
     --control-height-md: 40px;
     --control-height-lg: 48px;
+    --opacity-disabled: 0.45;
 
     /* Layout */
     --grid-columns-mobile: 4;
@@ -189,5 +204,13 @@
     --grid-gutter-mobile: 16px;
     --grid-gutter: 24px;
     --container-max: 1200px;
+  }
+
+  /* Focus ring */
+  :root,
+  [data-theme] {
+    --ring-accent: 0 0 0 3px
+      color-mix(in srgb, var(--accent-9) 30%, transparent);
+    --ring-danger: 0 0 0 3px color-mix(in srgb, var(--red-9) 30%, transparent);
   }
 }

@@ -7,6 +7,8 @@
     "**/*.css"
   ],
   "exports": {
+    ".": "./src/index.ts",
+    "./button": "./src/components/Button/Button.tsx",
     "./font.css": "./src/styles/font.css",
     "./tokens.css": "./src/styles/tokens.css"
   },
