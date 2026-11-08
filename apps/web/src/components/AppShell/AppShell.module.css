@@ -3,12 +3,25 @@
   flex: 1;
   min-width: 0;
   height: 100%;
+  background: var(--surface-app);
 }
 
-.content {
+.main {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  margin: var(--space-2);
+  overflow: hidden;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   overflow-y: auto;
 }
