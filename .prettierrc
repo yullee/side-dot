@@ -1,4 +1,19 @@
 {
-  "plugins": ["prettier-plugin-css-order"],
+  "plugins": [
+    "@ianvs/prettier-plugin-sort-imports",
+    "prettier-plugin-css-order"
+  ],
+  "importOrder": [
+    "<BUILTIN_MODULES>",
+    "<THIRD_PARTY_MODULES>",
+    "",
+    "^@essenti/(.*)$",
+    "^@side-dot/(.*)$",
+    "",
+    "^@/(.*)$",
+    "",
+    "^[./]"
+  ],
+  "importOrderTypeScriptVersion": "5.9.3",
   "cssDeclarationSorterOrder": "smacss"
 }
