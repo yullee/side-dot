@@ -29,7 +29,10 @@ export default async function DocumentPage({
   });
 
   return (
-    <AppPage title={document.title} parent={{ label: "Documents", href: "/" }}>
+    <AppPage
+      title={document.title}
+      parent={{ label: "Documents", href: "/docs" }}
+    >
       <div className={styles.page}>
         <div className={styles.main}>
           <Editor documentId={document.id} token={token} />

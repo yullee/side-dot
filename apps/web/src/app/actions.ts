@@ -16,6 +16,6 @@ export async function createDocumentAction() {
   });
 
   // TODO: Notify document changes on create and title change
-  revalidatePath("/");
+  revalidatePath("/docs");
   redirect(`/docs/${id}`);
 }

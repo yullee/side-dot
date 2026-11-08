@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/AppHeader/AppHeader";
 import styles from "./AppPage.module.css";
 
 type Props = ComponentProps<typeof AppHeader> & {
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function AppPage({ children, ...header }: Props) {
