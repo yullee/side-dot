@@ -1,13 +1,16 @@
 "use client";
 
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
-import { SidebarSimpleIcon } from "@phosphor-icons/react";
+
 import { Avatar, Button, Sidebar } from "@essenti/ui";
+
 import type { Session } from "@/auth/session";
+
+import styles from "./AppSidebar.module.css";
 import { AppSidebarItems } from "./AppSidebarItems";
 import { SIDEBAR_COLLAPSED_COOKIE, SIDEBAR_COLLAPSED_MAX_AGE } from "./cookie";
-import styles from "./AppSidebar.module.css";
 
 type Props = {
   session: Session;

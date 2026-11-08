@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
+
 import { getAuthorizeUrl, STATE_COOKIE } from "@/auth/linear";
 
 export function GET() {

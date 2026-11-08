@@ -1,5 +1,6 @@
 import { Schema } from "prosemirror-model";
 import { schema as basicSchema } from "prosemirror-schema-basic";
+
 import { ISSUE_LINK_MARK, TITLE_NODE, UUID } from "@side-dot/shared";
 
 export { FRAGMENT_NAME } from "@side-dot/shared";

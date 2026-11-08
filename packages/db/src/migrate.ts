@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { PoolClient } from "pg";
+
 import { closePool, getPool } from "./pool.ts";
 
 const MIGRATIONS_DIR = fileURLToPath(

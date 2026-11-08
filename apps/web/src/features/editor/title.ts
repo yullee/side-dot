@@ -1,5 +1,6 @@
 import { Plugin } from "prosemirror-state";
 import { Decoration, DecorationSet } from "prosemirror-view";
+
 import { TITLE_NODE } from "@side-dot/shared";
 
 export function titlePlaceholder() {

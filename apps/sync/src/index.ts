@@ -1,9 +1,11 @@
 import http from "node:http";
 import { WebSocketServer } from "ws";
+
 import { getPool } from "@side-dot/db";
+
 import { getSecret } from "./auth.ts";
-import { handleConnection } from "./rooms.ts";
 import { flushAll } from "./persistence.ts";
+import { handleConnection } from "./rooms.ts";
 
 const PORT = Number(process.env.PORT ?? 1234);
 const HOST = process.env.HOST ?? "127.0.0.1";

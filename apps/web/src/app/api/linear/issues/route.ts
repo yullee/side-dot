@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+
 import { getValidAccessToken } from "@side-dot/db/tokens";
-import { getSession } from "@/auth/session";
+
 import { searchIssues } from "@/auth/linear";
+import { getSession } from "@/auth/session";
 
 const MAX_QUERY_LENGTH = 200;
 

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+
 import { getSession } from "@/auth/session";
 import { AppSidebar } from "@/components/AppSidebar/AppSidebar";
 import { SIDEBAR_COLLAPSED_COOKIE } from "@/components/AppSidebar/cookie";
+
 import "@essenti/ui/font.css";
 import "@essenti/ui/styles.css";
 import "./globals.css";

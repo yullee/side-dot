@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+
 import { SESSION_COOKIE } from "@/auth/session";
 
 // Optimistic check: only whether the cookie exists, no database lookup

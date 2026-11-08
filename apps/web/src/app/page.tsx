@@ -1,7 +1,10 @@
 import Link from "next/link";
+
 import { Button } from "@essenti/ui";
 import { getDocuments } from "@side-dot/db";
+
 import { requireSession } from "@/auth/session";
+
 import { createNewDocument } from "./actions";
 
 export default async function Home() {

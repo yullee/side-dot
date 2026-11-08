@@ -1,8 +1,9 @@
 "use client";
 
+import { FileTextIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileTextIcon } from "@phosphor-icons/react";
+
 import { SidebarItem } from "@essenti/ui";
 
 export function AppSidebarItems() {

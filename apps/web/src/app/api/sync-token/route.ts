@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+
 import { getDocument } from "@side-dot/db";
 import { UUID } from "@side-dot/shared";
+
 import { getSession } from "@/auth/session";
 import { createToken } from "@/auth/sync";
 

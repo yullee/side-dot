@@ -1,5 +1,7 @@
 import * as Y from "yjs";
+
 import { loadDocument, saveDocument } from "@side-dot/db";
+
 import { extractTitle } from "./title.ts";
 
 const DEBOUNCE_TIME = 2_000; // 2 seconds

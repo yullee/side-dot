@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+
 import { getDocumentOwnerId } from "@side-dot/db";
 import { getValidAccessToken } from "@side-dot/db/tokens";
 import {
@@ -8,6 +9,7 @@ import {
   UUID,
   type IssueEntry,
 } from "@side-dot/shared";
+
 import { fetchIssues } from "./linear.ts";
 
 const ISSUE_ID_ATTR = "issueId";

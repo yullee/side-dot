@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
+
 import { getDocument } from "@side-dot/db";
 import { UUID } from "@side-dot/shared";
+
 import { requireSession } from "@/auth/session";
 import { createToken } from "@/auth/sync";
 import Editor from "@/features/editor/Editor";
+
 import styles from "./page.module.css";
 
 export default async function DocumentPage({

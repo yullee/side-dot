@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+
 import { FRAGMENT_NAME, TITLE_NODE } from "@side-dot/shared";
 
 const UNTITLED = "Untitled";

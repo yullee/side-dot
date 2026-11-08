@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+
 import { deleteSession } from "@side-dot/db";
+
 import { SESSION_COOKIE } from "@/auth/session";
 
 export async function POST(request: NextRequest) {

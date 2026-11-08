@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import * as Y from "yjs";
 import { baseKeymap } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
 import { EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
+import { useEffect, useRef, useState } from "react";
+import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
-import { ySyncPlugin, yUndoPlugin, undo, redo } from "y-prosemirror";
+import * as Y from "yjs";
+
 import { ISSUE_LINK_MARK, ISSUES_MAP_NAME } from "@side-dot/shared";
-import { FRAGMENT_NAME, schema } from "./schema";
+
 import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
+import { FRAGMENT_NAME, schema } from "./schema";
 import { titlePlaceholder } from "./title";
+
 import "prosemirror-view/style/prosemirror.css";
+
 import styles from "./Editor.module.css";
 
 const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL!;
