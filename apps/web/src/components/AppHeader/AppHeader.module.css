@@ -1,0 +1,9 @@
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  font-size: var(--font-size-body-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
