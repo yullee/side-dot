@@ -7,6 +7,7 @@ export type SessionRecord = {
   organizationId: string;
   organizationName: string;
   name: string;
+  displayName: string;
   avatarUrl: string | null;
   expiresAt: Date;
 };
@@ -36,6 +37,7 @@ export async function getSessionByToken(
       organizations.id AS "organizationId",
       organizations.name AS "organizationName",
       users.name,
+      users.display_name AS "displayName",
       users.avatar_url AS "avatarUrl",
       sessions.expires_at AS "expiresAt"
     FROM sessions

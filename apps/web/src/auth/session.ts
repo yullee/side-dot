@@ -20,6 +20,7 @@ export type Session = {
   organizationId: string;
   organizationName: string;
   name: string;
+  displayName: string;
   avatarUrl: string | null;
 };
 
@@ -49,6 +50,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     organizationId: record.organizationId,
     organizationName: record.organizationName,
     name: record.name,
+    displayName: record.displayName,
     avatarUrl: record.avatarUrl,
   };
 });
