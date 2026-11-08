@@ -1,0 +1,51 @@
+@layer essenti {
+  .es-breadcrumb {
+    min-width: 0;
+  }
+
+  .es-breadcrumb-list {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    gap: var(--space-2);
+    font-size: var(--font-size-body-md);
+    list-style: none;
+    white-space: nowrap;
+  }
+
+  .es-breadcrumb-item {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  .es-breadcrumb-item + .es-breadcrumb-item::before {
+    margin-inline-end: var(--space-2);
+    content: "/";
+    color: var(--text-disabled);
+  }
+
+  .es-breadcrumb-item[data-current="true"] {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+  }
+
+  .es-breadcrumb-item a {
+    border-radius: var(--radius-sm);
+    color: inherit;
+    transition: var(--transition-colors);
+  }
+
+  .es-breadcrumb-item a:hover {
+    color: var(--text-primary);
+  }
+
+  .es-breadcrumb-item a:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--ring-accent);
+  }
+}

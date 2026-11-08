@@ -1,5 +1,10 @@
 export { Avatar } from "./components/Avatar/Avatar";
 export type { AvatarProps } from "./components/Avatar/Avatar";
+export { Breadcrumb, BreadcrumbItem } from "./components/Breadcrumb/Breadcrumb";
+export type {
+  BreadcrumbItemProps,
+  BreadcrumbProps,
+} from "./components/Breadcrumb/Breadcrumb";
 export { Button } from "./components/Button/Button";
 export type {
   ButtonProps,
