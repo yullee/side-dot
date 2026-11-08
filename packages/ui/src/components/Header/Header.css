@@ -1,0 +1,28 @@
+@layer essenti {
+  .es-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-width: 0;
+    height: var(--header-height);
+    padding-inline: var(--header-pad-x);
+    gap: var(--space-4);
+    border-bottom: var(--border-width) solid var(--border-subtle);
+  }
+
+  :is(.es-header-start, .es-header-end) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    white-space: nowrap;
+  }
+
+  .es-header-start {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .es-header-end {
+    flex: none;
+  }
+}

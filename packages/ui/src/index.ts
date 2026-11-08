@@ -6,6 +6,8 @@ export type {
   ButtonSize,
   ButtonVariant,
 } from "./components/Button/Button";
+export { Header } from "./components/Header/Header";
+export type { HeaderProps } from "./components/Header/Header";
 export { SidebarItem } from "./components/Sidebar/SidebarItem";
 export type { SidebarItemProps } from "./components/Sidebar/SidebarItem";
 export { Sidebar } from "./components/Sidebar/Sidebar";
