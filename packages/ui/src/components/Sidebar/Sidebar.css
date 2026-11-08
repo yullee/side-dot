@@ -118,4 +118,8 @@
     align-items: center;
     padding-inline: var(--space-2);
   }
+
+  .es-sidebar[data-collapsed="true"] .es-sidebar-footer {
+    align-items: center;
+  }
 }
