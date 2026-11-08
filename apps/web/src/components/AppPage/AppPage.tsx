@@ -1,19 +1,17 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { AppHeader } from "@/components/AppHeader/AppHeader";
 
 import styles from "./AppPage.module.css";
 
-type Props = {
-  title: string;
-  end?: ReactNode;
+type Props = ComponentProps<typeof AppHeader> & {
   children: ReactNode;
 };
 
-export function AppPage({ title, end, children }: Props) {
+export function AppPage({ children, ...header }: Props) {
   return (
     <>
-      <AppHeader title={title} end={end} />
+      <AppHeader {...header} />
       <main className={styles.body}>{children}</main>
     </>
   );
