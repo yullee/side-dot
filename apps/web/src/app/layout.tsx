@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getSession } from "@/auth/session";
-import { Sidebar } from "@/components/Sidebar";
+import { AppSidebar } from "@/components/AppSidebar/AppSidebar";
 import "@essenti/ui/font.css";
 import "@essenti/ui/tokens.css";
 import "./globals.css";
@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body>
-        {session && <Sidebar session={session} />}
+        {session && <AppSidebar session={session} />}
         {children}
       </body>
     </html>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button } from "@essenti/ui";
 import type { Session } from "@/auth/session";
 
-export function Sidebar({ session }: { session: Session }) {
+export function AppSidebar({ session }: { session: Session }) {
   return (
     <aside>
       <Link href="/">side.dot</Link>
