@@ -1,3 +1,4 @@
+import { Button } from "@essenti/ui";
 import { redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
 
@@ -20,7 +21,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <h1>side.dot</h1>
       {message && <p role="alert">{message}</p>}
       <form action="/api/auth/login">
-        <button type="submit">Log in with Linear</button>
+        <Button type="submit" variant="primary">
+          Log in with Linear
+        </Button>
       </form>
     </main>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@essenti/ui";
 import type { Session } from "@/auth/session";
 
 export function Sidebar({ session }: { session: Session }) {
@@ -9,7 +10,9 @@ export function Sidebar({ session }: { session: Session }) {
         <span>{session.name}</span>
         <p>{session.organizationName}</p>
         <form action="/api/auth/logout" method="post">
-          <button type="submit">Log out</button>
+          <Button type="submit" variant="ghost" size="sm">
+            Log out
+          </Button>
         </form>
       </div>
     </aside>

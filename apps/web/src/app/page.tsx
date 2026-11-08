@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@essenti/ui";
 import { getDocuments } from "@side-dot/db";
 import { requireSession } from "@/auth/session";
 import { createNewDocument } from "./actions";
@@ -11,7 +12,9 @@ export default async function Home() {
     <main>
       <h1>side.dot</h1>
       <form action={createNewDocument}>
-        <button type="submit">New document</button>
+        <Button type="submit" variant="primary">
+          New document
+        </Button>
       </form>
       <ul>
         {documents.map((document) => (
