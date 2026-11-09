@@ -1,0 +1,46 @@
+@layer essenti {
+  .es-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-body-md);
+  }
+
+  :is(.es-table-header-cell, .es-table-cell) {
+    height: var(--control-height-md);
+    padding-inline: var(--space-3);
+    border-bottom: var(--border-width) solid var(--border-subtle);
+    text-align: start;
+  }
+
+  .es-table-header-cell {
+    color: var(--text-muted);
+    font-weight: var(--weight-medium);
+    font-size: var(--font-size-body-sm);
+  }
+
+  .es-table-cell {
+    color: var(--text-primary);
+  }
+
+  .es-table-cell a {
+    color: inherit;
+  }
+
+  .es-table-row {
+    position: relative;
+  }
+
+  .es-table-body .es-table-row {
+    transition: var(--transition-colors);
+  }
+
+  .es-table-body .es-table-row:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .es-table-row a[data-row-link="true"]::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+}

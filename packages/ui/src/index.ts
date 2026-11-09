@@ -13,6 +13,22 @@ export type {
 } from "./components/Button/Button";
 export { Header } from "./components/Header/Header";
 export type { HeaderProps } from "./components/Header/Header";
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "./components/Table/Table";
+export type {
+  TableBodyProps,
+  TableCellProps,
+  TableHeadProps,
+  TableHeaderCellProps,
+  TableProps,
+  TableRowProps,
+} from "./components/Table/Table";
 export { SidebarItem } from "./components/Sidebar/SidebarItem";
 export type { SidebarItemProps } from "./components/Sidebar/SidebarItem";
 export { Sidebar } from "./components/Sidebar/Sidebar";
