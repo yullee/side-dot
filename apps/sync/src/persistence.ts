@@ -11,6 +11,7 @@ type Room = {
   doc: Y.Doc;
   timer?: NodeJS.Timeout;
   dirtySince?: number;
+  edit?: { userId: string; at: Date };
   saving: Promise<void>;
 };
 
@@ -24,11 +25,14 @@ function flush(name: string) {
   clearTimeout(room.timer);
   room.timer = undefined;
   room.dirtySince = undefined;
+  const edit = room.edit;
+  room.edit = undefined;
 
   room.saving = room.saving
     .then(async () => {
       const state = Y.encodeStateAsUpdate(room.doc);
-      if (await updateDocumentState(name, state, extractTitle(room.doc))) {
+      const title = extractTitle(room.doc);
+      if (await updateDocumentState(name, state, title, edit)) {
         console.log(`[save] room=${name} bytes=${state.byteLength}`);
       } else {
         console.warn(`[save] room=${name} skipped, document no longer exists`);
@@ -78,6 +82,11 @@ export async function bindState(
     schedule(name);
   });
   return "loaded";
+}
+
+export function markEdited(name: string, userId: string) {
+  const room = rooms.get(name);
+  if (room) room.edit = { userId, at: new Date() };
 }
 
 export async function writeState(name: string) {

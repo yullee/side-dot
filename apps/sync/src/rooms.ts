@@ -7,11 +7,11 @@ import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 
 import { getDocumentOrganizationId } from "@side-dot/db";
-import { UUID } from "@side-dot/shared";
+import { FRAGMENT_NAME, UUID } from "@side-dot/shared";
 
 import { verifyToken } from "./auth.ts";
 import { RoomIssues } from "./issues.ts";
-import { bindState, writeState } from "./persistence.ts";
+import { bindState, markEdited, writeState } from "./persistence.ts";
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -23,10 +23,15 @@ const CLOSE_NOT_FOUND = 4404;
 
 type Rejection = { code: number; reason: string };
 
+type Connection = {
+  userId: string;
+  clientIds: Set<number>;
+};
+
 type Room = {
   doc: Y.Doc;
   awareness: awarenessProtocol.Awareness;
-  conns: Map<WebSocket, Set<number>>;
+  conns: Map<WebSocket, Connection>;
   ready: Promise<void>;
   loadError?: Rejection;
   issues?: RoomIssues;
@@ -87,6 +92,15 @@ function getRoom(name: string): Room {
         return;
       }
 
+      const content = doc.getXmlFragment(FRAGMENT_NAME) as Y.AbstractType<any>;
+      doc.on("afterTransaction", (transaction) => {
+        if (!(transaction.origin instanceof WebSocket)) return;
+        const userId = room.conns.get(transaction.origin)?.userId;
+        if (userId && transaction.changedParentTypes.has(content)) {
+          markEdited(name, userId);
+        }
+      });
+
       doc.on("update", (update: Uint8Array) => {
         const encoder = encoding.createEncoder();
         encoding.writeVarUint(encoder, MESSAGE_SYNC);
@@ -101,7 +115,9 @@ function getRoom(name: string): Room {
     "update",
     ({ added, updated, removed }: AwarenessChanges, origin: unknown) => {
       const ids =
-        origin instanceof WebSocket ? room.conns.get(origin) : undefined;
+        origin instanceof WebSocket
+          ? room.conns.get(origin)?.clientIds
+          : undefined;
       if (ids) {
         for (const id of added) ids.add(id);
         for (const id of removed) ids.delete(id);
@@ -163,11 +179,15 @@ function sendInitialState(room: Room, conn: WebSocket) {
 }
 
 function removeConnection(name: string, room: Room, conn: WebSocket) {
-  const ids = room.conns.get(conn);
-  if (!ids) return;
+  const connection = room.conns.get(conn);
+  if (!connection) return;
 
   room.conns.delete(conn);
-  awarenessProtocol.removeAwarenessStates(room.awareness, [...ids], null);
+  awarenessProtocol.removeAwarenessStates(
+    room.awareness,
+    [...connection.clientIds],
+    null,
+  );
   if (room.conns.size > 0) return;
 
   rooms.delete(name);
@@ -184,7 +204,7 @@ function removeConnection(name: string, room: Room, conn: WebSocket) {
 async function authorize(
   name: string,
   token: string | null,
-): Promise<Rejection | null> {
+): Promise<Rejection | { userId: string }> {
   const claims = await verifyToken(token, name);
   if (!claims) return { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
 
@@ -196,7 +216,7 @@ async function authorize(
   if (organizationId !== claims.organizationId) {
     return { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
   }
-  return null;
+  return { userId: claims.userId };
 }
 
 export function handleConnection(conn: WebSocket, req: IncomingMessage) {
@@ -221,16 +241,16 @@ export function handleConnection(conn: WebSocket, req: IncomingMessage) {
       console.error(`[auth] room=${name} failed`, err);
       return { code: CLOSE_INTERNAL_ERROR, reason: "failed to authorize" };
     })
-    .then(async (rejection) => {
-      if (rejection) {
-        conn.close(rejection.code, rejection.reason);
+    .then(async (result) => {
+      if ("code" in result) {
+        conn.close(result.code, result.reason);
         return null;
       }
       // The client may have disconnected during authorize
       if (conn.readyState !== WebSocket.OPEN) return null;
 
       room = getRoom(name);
-      room.conns.set(conn, new Set());
+      room.conns.set(conn, { userId: result.userId, clientIds: new Set() });
       await room.ready;
       if (room.loadError) {
         conn.close(room.loadError.code, room.loadError.reason);

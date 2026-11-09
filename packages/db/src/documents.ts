@@ -3,7 +3,7 @@ import { getPool } from "./pool.ts";
 export type DocumentSummary = {
   id: string;
   title: string;
-  updatedAt: Date;
+  editedAt: Date;
 };
 
 export type DocumentListItem = DocumentSummary & {
@@ -17,8 +17,8 @@ export async function insertDocument(
 ): Promise<string> {
   const result = await getPool().query<{ id: string }>(
     `
-    INSERT INTO documents (state, owner_id, organization_id)
-    VALUES ($1, $2, $3)
+    INSERT INTO documents (state, owner_id, organization_id, edited_by)
+    VALUES ($1, $2, $3, $2)
     RETURNING id
     `,
     [Buffer.from(state), owner.ownerId, owner.organizationId],
@@ -34,7 +34,7 @@ export async function getDocument(
 ): Promise<DocumentSummary | null> {
   const result = await getPool().query<DocumentSummary>(
     `
-    SELECT id, title, updated_at AS "updatedAt"
+    SELECT id, title, edited_at AS "editedAt"
     FROM documents
     WHERE id = $1 AND organization_id = $2
     `,
@@ -52,13 +52,13 @@ export async function getDocuments(
     SELECT
       documents.id,
       documents.title,
-      documents.updated_at AS "updatedAt",
+      documents.edited_at AS "editedAt",
       users.name AS "ownerName",
       users.avatar_url AS "ownerAvatarUrl"
     FROM documents
     JOIN users ON users.id = documents.owner_id
     WHERE documents.organization_id = $1
-    ORDER BY documents.updated_at DESC
+    ORDER BY documents.edited_at DESC
     `,
     [organizationId],
   );
@@ -100,14 +100,20 @@ export async function updateDocumentState(
   id: string,
   state: Uint8Array,
   title: string,
+  edit?: { userId: string; at: Date },
 ): Promise<boolean> {
   const result = await getPool().query(
     `
     UPDATE documents
-    SET state = $2, title = $3, updated_at = now()
+    SET
+      state = $2,
+      title = $3,
+      updated_at = now(),
+      edited_at = COALESCE($4, edited_at),
+      edited_by = COALESCE($5, edited_by)
     WHERE id = $1
     `,
-    [id, Buffer.from(state), title],
+    [id, Buffer.from(state), title, edit?.at ?? null, edit?.userId ?? null],
   );
 
   return result.rowCount !== null && result.rowCount > 0;

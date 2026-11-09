@@ -52,9 +52,7 @@ export default async function DocumentsPage() {
           <TableRow>
             <TableHeaderCell>Title</TableHeaderCell>
             <TableHeaderCell className={styles.owner}>Owner</TableHeaderCell>
-            <TableHeaderCell className={styles.updated}>
-              Updated
-            </TableHeaderCell>
+            <TableHeaderCell className={styles.edited}>Edited</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -75,8 +73,8 @@ export default async function DocumentsPage() {
                   {document.ownerName}
                 </span>
               </TableCell>
-              <TableCell className={styles.updated}>
-                {formatDate(document.updatedAt, timezone)}
+              <TableCell className={styles.edited}>
+                {formatDate(document.editedAt, timezone)}
               </TableCell>
             </TableRow>
           ))}
