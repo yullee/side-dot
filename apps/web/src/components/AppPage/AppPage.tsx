@@ -4,14 +4,16 @@ import { AppHeader } from "@/components/AppHeader/AppHeader";
 
 import styles from "./AppPage.module.css";
 
-type Props = ComponentProps<typeof AppHeader> & {
+type Props = {
+  /** Leave out for a page without the header. */
+  header?: ComponentProps<typeof AppHeader>;
   children?: ReactNode;
 };
 
-export function AppPage({ children, ...header }: Props) {
+export function AppPage({ header, children }: Props) {
   return (
     <>
-      <AppHeader {...header} />
+      {header && <AppHeader {...header} />}
       <main className={styles.body}>{children}</main>
     </>
   );

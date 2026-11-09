@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+}
+
+.greeting {
+  font-weight: var(--weight-regular);
+  font-size: var(--font-size-display-sm);
+}

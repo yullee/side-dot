@@ -14,14 +14,16 @@ export default async function DocumentsPage() {
 
   return (
     <AppPage
-      title="Documents"
-      end={
-        <form action={createDocumentAction}>
-          <Button type="submit" variant="primary" size="sm">
-            New document
-          </Button>
-        </form>
-      }
+      header={{
+        title: "Documents",
+        end: (
+          <form action={createDocumentAction}>
+            <Button type="submit" variant="primary" size="sm">
+              New document
+            </Button>
+          </form>
+        ),
+      }}
     >
       <ul>
         {documents.map((document) => (
