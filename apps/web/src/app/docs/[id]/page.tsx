@@ -8,8 +8,6 @@ import { createToken } from "@/auth/sync";
 import { AppPage } from "@/components/AppPage/AppPage";
 import Editor from "@/features/editor/Editor";
 
-import styles from "./page.module.css";
-
 export default async function DocumentPage({
   params,
 }: {
@@ -35,10 +33,7 @@ export default async function DocumentPage({
         parent: { label: "Documents", href: "/docs" },
       }}
     >
-      <div className={styles.layout}>
-        <Editor documentId={document.id} token={token} />
-        <aside />
-      </div>
+      <Editor documentId={document.id} token={token} />
     </AppPage>
   );
 }

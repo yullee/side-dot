@@ -1,5 +1,0 @@
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--sd-aside-width);
-  gap: var(--space-8);
-}
