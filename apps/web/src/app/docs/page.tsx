@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 
 import {
@@ -15,23 +14,15 @@ import { getDocuments } from "@side-dot/db";
 
 import { requireSession } from "@/auth/session";
 import { AppPage } from "@/components/AppPage/AppPage";
-import { TIMEZONE_COOKIE } from "@/lib/timezone/cookie";
+import { formatDateTime, formatRelativeTime } from "@/lib/date/format";
+import { getTimezone } from "@/lib/timezone/getTimezone";
 
 import { createDocumentAction } from "../actions";
 import styles from "./page.module.css";
 
-function formatDate(date: Date, timezone: string | undefined): string {
-  const options: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
-  try {
-    return date.toLocaleDateString("en-US", { ...options, timeZone: timezone });
-  } catch {
-    return date.toLocaleDateString("en-US", options); // Unknown timezone
-  }
-}
-
 export default async function DocumentsPage() {
   const session = await requireSession();
-  const timezone = (await cookies()).get(TIMEZONE_COOKIE)?.value;
+  const timezone = await getTimezone();
   const documents = await getDocuments(session.organizationId);
 
   return (
@@ -73,8 +64,11 @@ export default async function DocumentsPage() {
                   {document.ownerName}
                 </span>
               </TableCell>
-              <TableCell className={styles.edited}>
-                {formatDate(document.editedAt, timezone)}
+              <TableCell
+                className={styles.edited}
+                title={formatDateTime(document.editedAt, timezone)}
+              >
+                {formatRelativeTime(document.editedAt, timezone)}
               </TableCell>
             </TableRow>
           ))}
