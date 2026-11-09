@@ -35,10 +35,9 @@ export default async function DocumentPage({
         parent: { label: "Documents", href: "/docs" },
       }}
     >
-      <div className={styles.page}>
-        <div className={styles.main}>
-          <Editor documentId={document.id} token={token} />
-        </div>
+      <div className={styles.layout}>
+        <Editor documentId={document.id} token={token} />
+        <aside />
       </div>
     </AppPage>
   );

@@ -131,10 +131,10 @@ export default function Editor({ documentId, token }: Props) {
   }, [documentId, token]);
 
   return (
-    <>
+    <div>
       <IssueSearch canSelect={canLink} onSelect={linkIssue} />
       <div ref={containerRef} className={styles.editor} />
       <LinkedIssues ids={linkedIds} entries={entries} />
-    </>
+    </div>
   );
 }

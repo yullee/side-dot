@@ -5,3 +5,13 @@
   min-height: 0;
   overflow-y: auto;
 }
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--sd-content-max-width);
+  margin-inline: auto;
+  padding: var(--space-10) var(--space-8) var(--space-24);
+}

@@ -14,7 +14,9 @@ export function AppPage({ header, children }: Props) {
   return (
     <>
       {header && <AppHeader {...header} />}
-      <main className={styles.body}>{children}</main>
+      <main className={styles.body}>
+        <div className={styles.content}>{children}</div>
+      </main>
     </>
   );
 }
