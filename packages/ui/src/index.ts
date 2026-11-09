@@ -1,5 +1,11 @@
 export { Avatar } from "./components/Avatar/Avatar";
 export type { AvatarProps } from "./components/Avatar/Avatar";
+export { Badge } from "./components/Badge/Badge";
+export type {
+  BadgeProps,
+  BadgeSize,
+  BadgeVariant,
+} from "./components/Badge/Badge";
 export { Breadcrumb, BreadcrumbItem } from "./components/Breadcrumb/Breadcrumb";
 export type {
   BreadcrumbItemProps,
