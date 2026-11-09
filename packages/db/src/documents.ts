@@ -6,6 +6,11 @@ export type DocumentSummary = {
   updatedAt: Date;
 };
 
+export type DocumentListItem = DocumentSummary & {
+  ownerName: string;
+  ownerAvatarUrl: string | null;
+};
+
 export async function insertDocument(
   state: Uint8Array,
   owner: { ownerId: string; organizationId: string },
@@ -41,13 +46,19 @@ export async function getDocument(
 
 export async function getDocuments(
   organizationId: string,
-): Promise<DocumentSummary[]> {
-  const result = await getPool().query<DocumentSummary>(
+): Promise<DocumentListItem[]> {
+  const result = await getPool().query<DocumentListItem>(
     `
-    SELECT id, title, updated_at AS "updatedAt"
+    SELECT
+      documents.id,
+      documents.title,
+      documents.updated_at AS "updatedAt",
+      users.name AS "ownerName",
+      users.avatar_url AS "ownerAvatarUrl"
     FROM documents
-    WHERE organization_id = $1
-    ORDER BY updated_at DESC
+    JOIN users ON users.id = documents.owner_id
+    WHERE documents.organization_id = $1
+    ORDER BY documents.updated_at DESC
     `,
     [organizationId],
   );
