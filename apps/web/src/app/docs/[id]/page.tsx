@@ -6,7 +6,9 @@ import { UUID } from "@side-dot/shared";
 import { requireSession } from "@/auth/session";
 import { createToken } from "@/auth/sync";
 import { AppPage } from "@/components/AppPage/AppPage";
+import { DocumentMeta } from "@/features/document/DocumentMeta";
 import Editor from "@/features/editor/Editor";
+import { getTimezone } from "@/lib/timezone/getTimezone";
 
 export default async function DocumentPage({
   params,
@@ -20,6 +22,7 @@ export default async function DocumentPage({
   const document = await getDocument(id, session.organizationId);
   if (!document) notFound();
 
+  const timezone = await getTimezone();
   const token = await createToken({
     userId: session.userId,
     organizationId: session.organizationId,
@@ -33,7 +36,11 @@ export default async function DocumentPage({
         parent: { label: "Documents", href: "/docs" },
       }}
     >
-      <Editor documentId={document.id} token={token} />
+      <Editor
+        documentId={document.id}
+        token={token}
+        meta={<DocumentMeta document={document} timezone={timezone} />}
+      />
     </AppPage>
   );
 }

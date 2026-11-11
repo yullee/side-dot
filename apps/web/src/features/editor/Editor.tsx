@@ -4,7 +4,8 @@ import { baseKeymap } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
 import { EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
@@ -13,6 +14,7 @@ import { ISSUE_LINK_MARK, ISSUES_MAP_NAME } from "@side-dot/shared";
 
 import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
+import { titleMeta } from "./meta";
 import { FRAGMENT_NAME, schema } from "./schema";
 import { titlePlaceholder } from "./title";
 
@@ -48,14 +50,16 @@ function linkedIssueIds(state: EditorState): string[] {
 type Props = {
   documentId: string;
   token: string;
+  meta: ReactNode;
 };
 
-export default function Editor({ documentId, token }: Props) {
+export default function Editor({ documentId, token, meta }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
   const [canLink, setCanLink] = useState(false);
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
   const [entries, setEntries] = useState<Record<string, unknown>>({});
+  const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
 
   const linkIssue = (issue: IssueResult) => {
     const view = viewRef.current;
@@ -74,6 +78,8 @@ export default function Editor({ documentId, token }: Props) {
       params: { token },
     });
     const fragment = ydoc.getXmlFragment(FRAGMENT_NAME);
+    const metaElement = document.createElement("div");
+    setMetaElement(metaElement);
 
     const refreshToken = async () => {
       try {
@@ -99,6 +105,7 @@ export default function Editor({ documentId, token }: Props) {
         keymap({ "Mod-z": undo, "Mod-Shift-z": redo, "Mod-y": redo }),
         keymap(baseKeymap),
         titlePlaceholder(),
+        titleMeta(metaElement),
       ],
     });
 
@@ -135,6 +142,7 @@ export default function Editor({ documentId, token }: Props) {
       <IssueSearch canSelect={canLink} onSelect={linkIssue} />
       <div ref={containerRef} className={styles.editor} />
       <LinkedIssues ids={linkedIds} entries={entries} />
+      {metaElement && createPortal(meta, metaElement)}
     </div>
   );
 }
