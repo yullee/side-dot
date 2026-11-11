@@ -41,7 +41,7 @@ function isIssueLink(attribute: string): boolean {
   );
 }
 
-function collectIssueIds(fragment: Y.XmlFragment): Set<string> {
+export function extractIssueIds(fragment: Y.XmlFragment): Set<string> {
   const ids = new Set<string>();
   const visit = (parent: Y.XmlFragment | Y.XmlElement) => {
     for (const child of parent.toArray()) {
@@ -124,7 +124,7 @@ export class RoomIssues {
   };
 
   private async loadAll() {
-    const ids = collectIssueIds(this.fragment);
+    const ids = extractIssueIds(this.fragment);
     this.write(() => {
       for (const id of [...this.map.keys()]) {
         if (!ids.has(id)) this.map.delete(id);
@@ -134,7 +134,7 @@ export class RoomIssues {
   }
 
   private async loadNew() {
-    const ids = [...collectIssueIds(this.fragment)].filter(
+    const ids = [...extractIssueIds(this.fragment)].filter(
       (id) => !this.map.has(id),
     );
     await this.load(ids);

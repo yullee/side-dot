@@ -1,7 +1,9 @@
 import * as Y from "yjs";
 
 import { getDocumentState, updateDocumentState } from "@side-dot/db";
+import { FRAGMENT_NAME } from "@side-dot/shared";
 
+import { extractIssueIds } from "./issues.ts";
 import { extractTitle } from "./title.ts";
 
 const DEBOUNCE_TIME = 2_000; // 2 seconds
@@ -31,8 +33,13 @@ function flush(name: string) {
   room.saving = room.saving
     .then(async () => {
       const state = Y.encodeStateAsUpdate(room.doc);
-      const title = extractTitle(room.doc);
-      if (await updateDocumentState(name, state, title, edit)) {
+      const updated = await updateDocumentState(name, {
+        state,
+        title: extractTitle(room.doc),
+        issueIds: [...extractIssueIds(room.doc.getXmlFragment(FRAGMENT_NAME))],
+        edit,
+      });
+      if (updated) {
         console.log(`[save] room=${name} bytes=${state.byteLength}`);
       } else {
         console.warn(`[save] room=${name} skipped, document no longer exists`);
