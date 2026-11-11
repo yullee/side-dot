@@ -42,6 +42,7 @@ export default async function DocumentsPage() {
         <TableHead>
           <TableRow>
             <TableHeaderCell>Title</TableHeaderCell>
+            <TableHeaderCell className={styles.issues}>Issues</TableHeaderCell>
             <TableHeaderCell className={styles.owner}>Owner</TableHeaderCell>
             <TableHeaderCell className={styles.edited}>Edited</TableHeaderCell>
           </TableRow>
@@ -53,6 +54,9 @@ export default async function DocumentsPage() {
                 <Link href={`/docs/${document.id}`} data-row-link>
                   {document.title}
                 </Link>
+              </TableCell>
+              <TableCell className={styles.issues}>
+                {document.issueIds.length}
               </TableCell>
               <TableCell className={styles.owner}>
                 <span className={styles.ownerContent}>
