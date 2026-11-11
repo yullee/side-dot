@@ -4,12 +4,25 @@ export type DocumentSummary = {
   id: string;
   title: string;
   editedAt: Date;
-};
-
-export type DocumentListItem = DocumentSummary & {
   ownerName: string;
   ownerAvatarUrl: string | null;
+  editorName: string;
+  editorAvatarUrl: string | null;
 };
+
+const SELECT_DOCUMENT_SUMMARY = `
+  SELECT
+    documents.id,
+    documents.title,
+    documents.edited_at AS "editedAt",
+    owners.name AS "ownerName",
+    owners.avatar_url AS "ownerAvatarUrl",
+    editors.name AS "editorName",
+    editors.avatar_url AS "editorAvatarUrl"
+  FROM documents
+  JOIN users owners ON owners.id = documents.owner_id
+  JOIN users editors ON editors.id = documents.edited_by
+`;
 
 export async function insertDocument(
   state: Uint8Array,
@@ -33,11 +46,8 @@ export async function getDocument(
   organizationId: string,
 ): Promise<DocumentSummary | null> {
   const result = await getPool().query<DocumentSummary>(
-    `
-    SELECT id, title, edited_at AS "editedAt"
-    FROM documents
-    WHERE id = $1 AND organization_id = $2
-    `,
+    `${SELECT_DOCUMENT_SUMMARY}
+    WHERE documents.id = $1 AND documents.organization_id = $2`,
     [id, organizationId],
   );
 
@@ -46,20 +56,11 @@ export async function getDocument(
 
 export async function getDocuments(
   organizationId: string,
-): Promise<DocumentListItem[]> {
-  const result = await getPool().query<DocumentListItem>(
-    `
-    SELECT
-      documents.id,
-      documents.title,
-      documents.edited_at AS "editedAt",
-      users.name AS "ownerName",
-      users.avatar_url AS "ownerAvatarUrl"
-    FROM documents
-    JOIN users ON users.id = documents.owner_id
+): Promise<DocumentSummary[]> {
+  const result = await getPool().query<DocumentSummary>(
+    `${SELECT_DOCUMENT_SUMMARY}
     WHERE documents.organization_id = $1
-    ORDER BY documents.edited_at DESC
-    `,
+    ORDER BY documents.edited_at DESC`,
     [organizationId],
   );
 
