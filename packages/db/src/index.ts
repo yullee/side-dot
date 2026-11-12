@@ -8,6 +8,8 @@ export {
   updateDocumentState,
 } from "./documents.ts";
 export type { DocumentSummary } from "./documents.ts";
+export { upsertIssues } from "./issues.ts";
+export type { Issue } from "./issues.ts";
 export { upsertOrganization } from "./organizations.ts";
 export type { Organization } from "./organizations.ts";
 export { closePool, getPool } from "./pool.ts";
