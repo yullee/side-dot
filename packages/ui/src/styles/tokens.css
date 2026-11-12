@@ -28,6 +28,7 @@
 
     --amber-2: #fbe9a9;
     --amber-6: #c79b4a;
+    --amber-7: #b38938;
     --amber-9: #84600f;
     --amber-11: #5c4308;
 
@@ -96,16 +97,22 @@
     --success-solid: var(--green-9);
     --success-soft: var(--green-2);
     --success-on-soft: var(--green-11);
+    --success-indicator: var(--green-6);
     --danger-solid: var(--red-8);
     --danger-hover: var(--red-10);
     --danger-soft: var(--red-2);
     --danger-on-soft: var(--red-11);
+    --danger-indicator: var(--red-6);
     --warning-solid: var(--amber-9);
     --warning-soft: var(--amber-2);
     --warning-on-soft: var(--amber-11);
+    --warning-indicator: var(--amber-7);
     --info-solid: var(--blue-9);
     --info-soft: var(--blue-2);
     --info-on-soft: var(--blue-11);
+    --info-indicator: var(--blue-6);
+    --neutral-indicator: var(--neutral-10);
+    --neutral-soft: var(--neutral-4);
 
     /* Type */
     --font-sans:

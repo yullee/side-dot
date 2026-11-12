@@ -1,0 +1,60 @@
+@layer essenti {
+  .es-status-dot {
+    --_solid: var(--neutral-indicator);
+    --_soft: var(--neutral-soft);
+    --_size: 16px;
+    --_inner: 10px;
+
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--_size);
+    height: var(--_size);
+    border-radius: var(--radius-full);
+    background: var(--_soft);
+  }
+
+  .es-status-dot::before {
+    width: var(--_inner);
+    height: var(--_inner);
+    border-radius: var(--radius-full);
+    background: var(--_solid);
+    content: "";
+  }
+
+  .es-status-dot[data-outline="true"]::before {
+    border: 1.5px solid var(--_solid);
+    background: transparent;
+  }
+
+  .es-status-dot[data-size="sm"] {
+    --_size: 12px;
+    --_inner: 8px;
+  }
+
+  .es-status-dot[data-variant="accent"] {
+    --_solid: var(--accent-solid);
+    --_soft: var(--accent-soft);
+  }
+
+  .es-status-dot[data-variant="success"] {
+    --_solid: var(--success-indicator);
+    --_soft: var(--success-soft);
+  }
+
+  .es-status-dot[data-variant="danger"] {
+    --_solid: var(--danger-indicator);
+    --_soft: var(--danger-soft);
+  }
+
+  .es-status-dot[data-variant="warning"] {
+    --_solid: var(--warning-indicator);
+    --_soft: var(--warning-soft);
+  }
+
+  .es-status-dot[data-variant="info"] {
+    --_solid: var(--info-indicator);
+    --_soft: var(--info-soft);
+  }
+}

@@ -35,6 +35,12 @@ export type {
   TableProps,
   TableRowProps,
 } from "./components/Table/Table";
+export { StatusDot } from "./components/StatusDot/StatusDot";
+export type {
+  StatusDotProps,
+  StatusDotSize,
+  StatusDotVariant,
+} from "./components/StatusDot/StatusDot";
 export { SidebarItem } from "./components/Sidebar/SidebarItem";
 export type { SidebarItemProps } from "./components/Sidebar/SidebarItem";
 export { Sidebar } from "./components/Sidebar/Sidebar";
