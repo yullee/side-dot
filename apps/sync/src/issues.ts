@@ -80,6 +80,7 @@ function toEntries(
           identifier: issue.identifier,
           title: issue.title,
           status: issue.status,
+          stateColor: issue.stateColor,
           url: issue.url,
         },
       ];

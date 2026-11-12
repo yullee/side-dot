@@ -11,7 +11,7 @@ export interface Issue {
 
 export type IssueLoadState = "loading" | "ok" | "not_found" | "error";
 export type IssueEntry =
-  | ({ loadState: "ok" } & Omit<Issue, "id">)
+  | ({ loadState: "ok"; stateColor: string } & Omit<Issue, "id">)
   | { loadState: Exclude<IssueLoadState, "ok"> };
 
 export const FRAGMENT_NAME = "prosemirror";
