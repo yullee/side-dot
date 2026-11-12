@@ -1,4 +1,5 @@
-import type { IssueEntry, IssueStatus } from "@side-dot/shared";
+import type { Issue } from "@side-dot/db";
+import type { IssueStatus } from "@side-dot/shared";
 
 const GRAPHQL_URL = "https://api.linear.app/graphql";
 
@@ -15,39 +16,50 @@ type IssueNode = {
   id: string;
   identifier: string;
   title: string;
+  description: string | null;
   url: string;
-  state: { type: string };
+  startedAt: string | null;
+  completedAt: string | null;
+  canceledAt: string | null;
+  updatedAt: string;
+  state: { type: string; name: string; color: string };
 };
+
+export type LinearIssue = Issue & { status: IssueStatus };
+
+function toDate(value: string | null): Date | null {
+  return value === null ? null : new Date(value);
+}
 
 function toStatus(type: string): IssueStatus | null {
   if (type === "duplicate") return "canceled";
   return STATUSES.includes(type) ? (type as IssueStatus) : null;
 }
 
-function toEntry(node: IssueNode): IssueEntry {
-  const status = toStatus(node.state.type);
-  if (!status) return { loadState: "error" };
+function toIssue(node: IssueNode, status: IssueStatus): LinearIssue {
   return {
-    loadState: "ok",
+    id: node.id.toLowerCase(),
     identifier: node.identifier,
     title: node.title,
-    status,
+    description: node.description,
     url: node.url,
+    status,
+    state: node.state.name,
+    stateColor: node.state.color,
+    startedAt: toDate(node.startedAt),
+    completedAt: toDate(node.completedAt),
+    canceledAt: toDate(node.canceledAt),
+    updatedAt: new Date(node.updatedAt),
   };
 }
 
+// Returns null when the request fails
 export async function fetchIssues(
   accessToken: string,
   requested: string[],
-): Promise<Map<string, IssueEntry>> {
+): Promise<LinearIssue[] | null> {
   const ids = [...new Set(requested.map((id) => id.toLowerCase()))];
-  const entries = new Map<string, IssueEntry>();
-  if (ids.length === 0) return entries;
-
-  const error = () => {
-    for (const id of ids) entries.set(id, { loadState: "error" });
-    return entries;
-  };
+  if (ids.length === 0) return [];
 
   let body: {
     data?: { issues: { nodes: IssueNode[] } };
@@ -64,7 +76,11 @@ export async function fetchIssues(
         query: `
           query Issues($ids: [ID!]!, $first: Int!) {
             issues(filter: { id: { in: $ids } }, first: $first) {
-              nodes { id identifier title url state { type } }
+              nodes {
+                id identifier title description url
+                startedAt completedAt canceledAt updatedAt
+                state { type name color }
+              }
             }
           }
         `,
@@ -73,24 +89,24 @@ export async function fetchIssues(
     });
     if (!response.ok) {
       console.warn(`[linear] issues query status=${response.status}`);
-      return error();
+      return null;
     }
     body = await response.json();
   } catch {
     console.warn("[linear] issues query failed");
-    return error();
+    return null;
   }
 
   if (!body.data) {
     console.warn(`[linear] issues query error=${body.errors?.[0]?.message}`);
-    return error();
+    return null;
   }
 
+  const issues: LinearIssue[] = [];
   for (const node of body.data.issues.nodes) {
-    entries.set(node.id.toLowerCase(), toEntry(node));
+    const status = toStatus(node.state.type);
+    if (status) issues.push(toIssue(node, status));
+    else console.warn(`[linear] unknown state type=${node.state.type}`);
   }
-  for (const id of ids) {
-    if (!entries.has(id)) entries.set(id, { loadState: "not_found" });
-  }
-  return entries;
+  return issues;
 }

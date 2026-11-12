@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 
-import { getDocumentOwnerId } from "@side-dot/db";
+import { getDocumentOwnerId, upsertIssues } from "@side-dot/db";
 import { getValidAccessToken } from "@side-dot/db/tokens";
 import {
   FRAGMENT_NAME,
@@ -10,7 +10,7 @@ import {
   type IssueEntry,
 } from "@side-dot/shared";
 
-import { fetchIssues } from "./linear.ts";
+import { fetchIssues, type LinearIssue } from "./linear.ts";
 
 const ISSUE_ID_ATTR = "issueId";
 const DEBOUNCE_MS = 1_000; // 1 second
@@ -61,6 +61,30 @@ export function extractIssueIds(fragment: Y.XmlFragment): Set<string> {
   };
   visit(fragment);
   return ids;
+}
+
+function toEntries(
+  ids: string[],
+  issues: LinearIssue[] | null,
+): Map<string, IssueEntry> {
+  const found = new Map(issues?.map((issue) => [issue.id, issue]));
+  return new Map(
+    ids.map((id): [string, IssueEntry] => {
+      if (!issues) return [id, { loadState: "error" }];
+      const issue = found.get(id);
+      if (!issue) return [id, { loadState: "not_found" }];
+      return [
+        id,
+        {
+          loadState: "ok",
+          identifier: issue.identifier,
+          title: issue.title,
+          status: issue.status,
+          url: issue.url,
+        },
+      ];
+    }),
+  );
 }
 
 function isSame(a: IssueEntry | undefined, b: IssueEntry): boolean {
@@ -162,7 +186,7 @@ export class RoomIssues {
         return;
       }
       this.write(() => {
-        for (const [id, entry] of result) {
+        for (const [id, entry] of toEntries(ids, result)) {
           const current = this.map.get(id);
           if (entry.loadState === "error" && current?.loadState === "ok") {
             continue;
@@ -170,33 +194,39 @@ export class RoomIssues {
           if (!isSame(current, entry)) this.map.set(id, entry);
         }
       });
+      if (result) await this.save(result);
     } finally {
       for (const id of ids) this.loading.delete(id);
     }
   }
 
+  private async save(issues: LinearIssue[]) {
+    try {
+      await upsertIssues(issues);
+    } catch (err) {
+      console.error(`[issues] room=${this.name} save failed`, err);
+    }
+  }
+
   private async fetch(
     ids: string[],
-  ): Promise<Map<string, IssueEntry> | "permanent_failure"> {
-    const errors = new Map(
-      ids.map((id): [string, IssueEntry] => [id, { loadState: "error" }]),
-    );
+  ): Promise<LinearIssue[] | null | "permanent_failure"> {
     try {
       this.ownerId ??= getDocumentOwnerId(this.name);
       const ownerId = await this.ownerId;
-      if (!ownerId) return errors;
+      if (!ownerId) return null;
 
       const token = await getValidAccessToken(ownerId);
       if (!token.ok) {
         return PERMANENT_FAILURES.has(token.reason)
           ? "permanent_failure"
-          : errors;
+          : null;
       }
       return await fetchIssues(token.token, ids);
     } catch (err) {
       this.ownerId = undefined;
       console.error(`[issues] room=${this.name} load failed`, err);
-      return errors;
+      return null;
     }
   }
 }
