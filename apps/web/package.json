@@ -16,6 +16,7 @@
     "jose": "^6.2.15",
     "next": "16.4.2",
     "prosemirror-commands": "^1.7.2",
+    "prosemirror-inputrules": "^1.5.1",
     "prosemirror-keymap": "^1.2.3",
     "prosemirror-model": "^1.25.12",
     "prosemirror-schema-basic": "^1.2.5",

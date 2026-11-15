@@ -1,6 +1,7 @@
 "use client";
 
 import { baseKeymap } from "prosemirror-commands";
+import { undoInputRule } from "prosemirror-inputrules";
 import { keymap } from "prosemirror-keymap";
 import { EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
@@ -12,6 +13,7 @@ import * as Y from "yjs";
 
 import { ISSUE_LINK_MARK, ISSUES_MAP_NAME } from "@side-dot/shared";
 
+import { headingRules } from "./headings";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
 import { titleMeta } from "./meta";
@@ -116,7 +118,13 @@ export default function Editor({ documentId, token, meta }: Props) {
       plugins: [
         ySyncPlugin(fragment),
         yUndoPlugin(),
-        keymap({ "Mod-z": undo, "Mod-Shift-z": redo, "Mod-y": redo }),
+        keymap({
+          "Mod-z": undo,
+          "Mod-Shift-z": redo,
+          "Mod-y": redo,
+          Backspace: undoInputRule,
+        }),
+        headingRules(schema),
         keymap(baseKeymap),
         titlePlaceholder(),
         titleMeta(metaElement),
