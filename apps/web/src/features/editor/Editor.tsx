@@ -16,6 +16,8 @@ import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
 import { titleMeta } from "./meta";
 import { FRAGMENT_NAME, schema } from "./schema";
+import { sideBlocks, type SideBlock } from "./sideBlocks";
+import SyncedIssueIndicator from "./SyncedIssueIndicator";
 import { titlePlaceholder } from "./title";
 
 import "prosemirror-view/style/prosemirror.css";
@@ -47,6 +49,17 @@ function linkedIssueIds(state: EditorState): string[] {
   return [...ids];
 }
 
+function isSameSideBlocks(a: SideBlock[], b: SideBlock[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (block, index) =>
+        block.element === b[index].element &&
+        block.ids.join() === b[index].ids.join(),
+    )
+  );
+}
+
 type Props = {
   documentId: string;
   token: string;
@@ -60,6 +73,7 @@ export default function Editor({ documentId, token, meta }: Props) {
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
   const [entries, setEntries] = useState<Record<string, unknown>>({});
   const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
+  const [blocks, setBlocks] = useState<SideBlock[]>([]);
 
   const linkIssue = (issue: IssueResult) => {
     const view = viewRef.current;
@@ -106,6 +120,9 @@ export default function Editor({ documentId, token, meta }: Props) {
         keymap(baseKeymap),
         titlePlaceholder(),
         titleMeta(metaElement),
+        sideBlocks((next) =>
+          setBlocks((prev) => (isSameSideBlocks(prev, next) ? prev : next)),
+        ),
       ],
     });
 
@@ -143,6 +160,13 @@ export default function Editor({ documentId, token, meta }: Props) {
       <div ref={containerRef} className={styles.editor} />
       <LinkedIssues ids={linkedIds} entries={entries} />
       {metaElement && createPortal(meta, metaElement)}
+      {blocks.map(({ element, ids }, index) =>
+        createPortal(
+          <SyncedIssueIndicator ids={ids} entries={entries} />,
+          element,
+          index,
+        ),
+      )}
     </div>
   );
 }

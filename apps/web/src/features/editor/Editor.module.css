@@ -1,5 +1,11 @@
+.editor {
+  container-type: inline-size;
+}
+
 .editor :global(.ProseMirror) {
+  position: relative;
   min-height: 100vh;
+  padding-right: calc(var(--sd-aside-width) + var(--space-12));
   border-radius: 8px;
   outline: none;
 }
@@ -8,4 +14,27 @@
   content: attr(data-placeholder);
   color: #9b9b9b;
   pointer-events: none;
+}
+
+.sideBlock {
+  position: absolute;
+  right: 0;
+  width: var(--sd-aside-width);
+}
+
+/* Side blocks sit at the top of their section */
+@container (width < 720px) {
+  .editor :global(.ProseMirror) {
+    padding-right: 0;
+  }
+
+  .sideBlock {
+    z-index: 1;
+    position: sticky;
+    top: 0;
+    width: auto;
+    padding-block: var(--space-2);
+    border-bottom: var(--border-width) solid var(--border-subtle);
+    background: var(--surface-canvas);
+  }
 }
