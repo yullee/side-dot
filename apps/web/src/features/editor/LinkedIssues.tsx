@@ -1,8 +1,8 @@
-import type { IssueLoadState } from "@side-dot/shared";
+import type { IssueEntry, IssueLoadState } from "@side-dot/shared";
 
 type Props = {
   ids: string[];
-  entries: Record<string, unknown>;
+  entries: Record<string, IssueEntry>;
 };
 
 const LABELS: Record<Exclude<IssueLoadState, "ok">, string> = {
@@ -11,25 +11,12 @@ const LABELS: Record<Exclude<IssueLoadState, "ok">, string> = {
   error: "Couldn't load issue",
 };
 
-function describe(value: unknown): string {
-  const entry = (typeof value === "object" && value !== null ? value : {}) as {
-    loadState?: unknown;
-    identifier?: unknown;
-    title?: unknown;
-    status?: unknown;
-  };
-  if (
-    entry.loadState === "ok" &&
-    typeof entry.identifier === "string" &&
-    typeof entry.title === "string" &&
-    typeof entry.status === "string"
-  ) {
+function describe(entry: IssueEntry | undefined): string {
+  if (!entry) return LABELS.loading;
+  if (entry.loadState === "ok") {
     return `${entry.identifier} · ${entry.status} · ${entry.title}`;
   }
-  if (entry.loadState === "not_found" || entry.loadState === "error") {
-    return LABELS[entry.loadState];
-  }
-  return LABELS.loading;
+  return LABELS[entry.loadState];
 }
 
 export default function LinkedIssues({ ids, entries }: Props) {

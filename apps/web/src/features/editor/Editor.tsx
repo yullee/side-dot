@@ -11,7 +11,11 @@ import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
 
-import { ISSUE_LINK_MARK, ISSUES_MAP_NAME } from "@side-dot/shared";
+import {
+  ISSUE_LINK_MARK,
+  ISSUES_MAP_NAME,
+  type IssueEntry,
+} from "@side-dot/shared";
 
 import { headingRules } from "./headings";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
@@ -73,7 +77,7 @@ export default function Editor({ documentId, token, meta }: Props) {
   const viewRef = useRef<EditorView>(null);
   const [canLink, setCanLink] = useState(false);
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
-  const [entries, setEntries] = useState<Record<string, unknown>>({});
+  const [entries, setEntries] = useState<Record<string, IssueEntry>>({});
   const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
   const [blocks, setBlocks] = useState<SideBlock[]>([]);
 
@@ -148,7 +152,8 @@ export default function Editor({ documentId, token, meta }: Props) {
     });
     viewRef.current = view;
     view.focus();
-    const issues = ydoc.getMap<unknown>(ISSUES_MAP_NAME);
+    // Only the sync server writes this map, so its values are trusted
+    const issues = ydoc.getMap<IssueEntry>(ISSUES_MAP_NAME);
     const updateEntries = () => setEntries(issues.toJSON());
     issues.observe(updateEntries);
 
