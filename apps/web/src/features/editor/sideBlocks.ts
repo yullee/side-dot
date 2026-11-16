@@ -2,7 +2,7 @@ import type { Node } from "prosemirror-model";
 import { Plugin, PluginKey, type EditorState } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 
-import { ISSUE_LINK_MARK } from "@side-dot/shared";
+import { ISSUE_LINK_MARK, TITLE_NODE } from "@side-dot/shared";
 
 import styles from "./Editor.module.css";
 
@@ -10,12 +10,13 @@ type Section = { first: number; last: number; insertAt: number; ids: string[] };
 
 export type SideBlock = { element: HTMLElement; ids: string[] };
 
-const key = new PluginKey<Section[]>("sections");
+const key = new PluginKey<Section[]>("sideBlocks");
 
+// Anything before the first heading is one section
 function findSections(doc: Node): Section[] {
   const sections: Section[] = [];
-  doc.forEach((node, offset, index) => {
-    if (index === 0) return;
+  doc.forEach((node, offset) => {
+    if (node.type.name === TITLE_NODE) return;
     const heading = node.type.name === "heading";
     if (heading || sections.length === 0) {
       sections.push({
@@ -67,20 +68,22 @@ function positionSideBlocks(
   );
   const stick = viewportTop + offset - rootTop;
 
-  sections.forEach((section, index) => {
+  // Read all positions first to avoid layout thrashing
+  const tops = sections.map((section, index) => {
     const element = elements[index];
-    if (getComputedStyle(element).position !== "absolute") {
-      element.style.top = "";
-      return;
-    }
+    if (getComputedStyle(element).position !== "absolute") return "";
     const first = view.nodeDOM(section.first);
     const last = view.nodeDOM(section.last);
-    if (!(first instanceof HTMLElement) || !(last instanceof HTMLElement))
-      return;
+    if (!(first instanceof HTMLElement) || !(last instanceof HTMLElement)) {
+      return null;
+    }
     const start = first.getBoundingClientRect().top - rootTop;
     const end = last.getBoundingClientRect().bottom - rootTop;
     const top = Math.max(start, Math.min(stick, end - element.offsetHeight));
-    element.style.top = `${top}px`;
+    return `${top}px`;
+  });
+  tops.forEach((top, index) => {
+    if (top !== null) elements[index].style.top = top;
   });
 }
 
@@ -110,7 +113,7 @@ export function sideBlocks(onChange: (blocks: SideBlock[]) => void) {
           state.doc,
           sections.map((section, index) =>
             Decoration.widget(section.insertAt, elementAt(index), {
-              key: `section:${index}`,
+              key: `sideBlock:${index}`,
               side: 1,
               ignoreSelection: true,
               stopEvent: () => true,
