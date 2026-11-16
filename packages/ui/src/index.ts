@@ -17,6 +17,12 @@ export type {
   ButtonSize,
   ButtonVariant,
 } from "./components/Button/Button";
+export { Dropdown, DropdownItem } from "./components/Dropdown/Dropdown";
+export type {
+  DropdownItemProps,
+  DropdownProps,
+  DropdownOpenOn,
+} from "./components/Dropdown/Dropdown";
 export { Header } from "./components/Header/Header";
 export type { HeaderProps } from "./components/Header/Header";
 export {
