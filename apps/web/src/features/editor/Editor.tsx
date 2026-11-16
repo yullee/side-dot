@@ -11,6 +11,7 @@ import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
 
+import { Dropdown } from "@essenti/ui";
 import {
   ISSUE_LINK_MARK,
   ISSUES_MAP_NAME,
@@ -24,6 +25,7 @@ import { titleMeta } from "./meta";
 import { FRAGMENT_NAME, schema } from "./schema";
 import { sideBlocks, type SideBlock } from "./sideBlocks";
 import SyncedIssueIndicator from "./SyncedIssueIndicator";
+import SyncedIssueList from "./SyncedIssueList";
 import { titlePlaceholder } from "./title";
 
 import "prosemirror-view/style/prosemirror.css";
@@ -175,7 +177,12 @@ export default function Editor({ documentId, token, meta }: Props) {
       {metaElement && createPortal(meta, metaElement)}
       {blocks.map(({ element, ids }, index) =>
         createPortal(
-          <SyncedIssueIndicator ids={ids} entries={entries} />,
+          <Dropdown
+            openOn="hover"
+            trigger={<SyncedIssueIndicator ids={ids} entries={entries} />}
+          >
+            <SyncedIssueList ids={ids} entries={entries} />
+          </Dropdown>,
           element,
           index,
         ),
