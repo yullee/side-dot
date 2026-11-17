@@ -11,13 +11,14 @@ import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
 
-import { Dropdown } from "@essenti/ui";
+import { Button, Dropdown } from "@essenti/ui";
 import {
   ISSUE_LINK_MARK,
   ISSUES_MAP_NAME,
   type IssueEntry,
 } from "@side-dot/shared";
 
+import DriftCard from "./DriftCard";
 import { headingRules } from "./headings";
 import { highlightIssue, issueHighlight } from "./issueHighlight";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
@@ -183,19 +184,40 @@ export default function Editor({ documentId, token, meta }: Props) {
       {metaElement && createPortal(meta, metaElement)}
       {blocks.map(({ element, ids }, index) =>
         createPortal(
-          <Dropdown
-            openOn="hover"
-            trigger={<SyncedIssueIndicator ids={ids} entries={entries} />}
-            onToggle={(event) => {
-              if (event.newState === "closed") handleIssueHover(null);
-            }}
-          >
-            <SyncedIssueList
-              ids={ids}
-              entries={entries}
-              onHoverChange={handleIssueHover}
-            />
-          </Dropdown>,
+          <>
+            {/* TEMP: drift card preview with mock content */}
+            {ids.slice(0, 1).flatMap((id) => {
+              const entry = entries[id];
+              if (entry?.loadState !== "ok") return [];
+              return (
+                <DriftCard
+                  key={id}
+                  className={styles.driftCard}
+                  issue={entry}
+                  page={1}
+                  count={2}
+                  action={<Button>Update issue</Button>}
+                >
+                  <p style={{ margin: 0 }}>
+                    Description: <s>five</s> → ten
+                  </p>
+                </DriftCard>
+              );
+            })}
+            <Dropdown
+              openOn="hover"
+              trigger={<SyncedIssueIndicator ids={ids} entries={entries} />}
+              onToggle={(event) => {
+                if (event.newState === "closed") handleIssueHover(null);
+              }}
+            >
+              <SyncedIssueList
+                ids={ids}
+                entries={entries}
+                onHoverChange={handleIssueHover}
+              />
+            </Dropdown>
+          </>,
           element,
           index,
         ),
