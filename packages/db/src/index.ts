@@ -8,6 +8,13 @@ export {
   updateDocumentState,
 } from "./documents.ts";
 export type { DocumentSummary } from "./documents.ts";
+export {
+  getDocumentIssues,
+  updateDivergence,
+  upsertIssueBaseline,
+  upsertSpecBaseline,
+} from "./document-issues.ts";
+export type { DocumentIssue } from "./document-issues.ts";
 export { upsertIssues } from "./issues.ts";
 export type { Issue } from "./issues.ts";
 export { upsertOrganization } from "./organizations.ts";
