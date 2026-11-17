@@ -32,6 +32,8 @@ export type {
 } from "./components/IconButton/IconButton";
 export { Header } from "./components/Header/Header";
 export type { HeaderProps } from "./components/Header/Header";
+export { Pager } from "./components/Pager/Pager";
+export type { PagerProps } from "./components/Pager/Pager";
 export {
   Table,
   TableBody,
