@@ -1,6 +1,7 @@
 :root {
   --sd-content-max-width: 980px;
   --sd-aside-width: 240px;
+  --sd-highlight: var(--amber-2);
 }
 
 html {

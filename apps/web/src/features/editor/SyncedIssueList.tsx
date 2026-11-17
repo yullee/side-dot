@@ -7,9 +7,14 @@ import styles from "./SyncedIssueList.module.css";
 type Props = {
   ids: string[];
   entries: Record<string, IssueEntry>;
+  onHoverChange?: (id: string | null) => void;
 };
 
-export default function SyncedIssueList({ ids, entries }: Props) {
+export default function SyncedIssueList({
+  ids,
+  entries,
+  onHoverChange,
+}: Props) {
   const issues = ids
     .flatMap((id) => {
       const entry: IssueEntry | undefined = entries[id];
@@ -20,7 +25,11 @@ export default function SyncedIssueList({ ids, entries }: Props) {
     );
 
   return issues.map((issue) => (
-    <DropdownItem key={issue.id}>
+    <DropdownItem
+      key={issue.id}
+      onPointerEnter={() => onHoverChange?.(issue.id)}
+      onPointerLeave={() => onHoverChange?.(null)}
+    >
       <StatusDot
         size="sm"
         {...statusDotProps(issue.status, issue.stateColor)}

@@ -16,6 +16,12 @@
   pointer-events: none;
 }
 
+.highlight {
+  box-decoration-break: clone;
+  border-radius: 2px;
+  background: var(--sd-highlight);
+}
+
 .sideBlock {
   position: absolute;
   right: 0;

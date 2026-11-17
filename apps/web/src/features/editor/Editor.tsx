@@ -19,6 +19,7 @@ import {
 } from "@side-dot/shared";
 
 import { headingRules } from "./headings";
+import { highlightIssue, issueHighlight } from "./issueHighlight";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
 import { titleMeta } from "./meta";
@@ -92,6 +93,10 @@ export default function Editor({ documentId, token, meta }: Props) {
     view.focus();
   };
 
+  const handleIssueHover = (id: string | null) => {
+    if (viewRef.current) highlightIssue(viewRef.current, id);
+  };
+
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -134,6 +139,7 @@ export default function Editor({ documentId, token, meta }: Props) {
         keymap(baseKeymap),
         titlePlaceholder(),
         titleMeta(metaElement),
+        issueHighlight(),
         sideBlocks((next) =>
           setBlocks((prev) => (isSameSideBlocks(prev, next) ? prev : next)),
         ),
@@ -180,8 +186,15 @@ export default function Editor({ documentId, token, meta }: Props) {
           <Dropdown
             openOn="hover"
             trigger={<SyncedIssueIndicator ids={ids} entries={entries} />}
+            onToggle={(event) => {
+              if (event.newState === "closed") handleIssueHover(null);
+            }}
           >
-            <SyncedIssueList ids={ids} entries={entries} />
+            <SyncedIssueList
+              ids={ids}
+              entries={entries}
+              onHoverChange={handleIssueHover}
+            />
           </Dropdown>,
           element,
           index,
