@@ -51,7 +51,8 @@ function findScrollParent(element: HTMLElement): HTMLElement {
   return document.documentElement;
 }
 
-// Each side block follows the scroll but stays within its section
+// Each side block follows the scroll within its section, without overlapping
+// the one above
 function positionSideBlocks(
   view: EditorView,
   elements: HTMLElement[],
@@ -68,6 +69,8 @@ function positionSideBlocks(
   );
   const stick = viewportTop + offset - rootTop;
 
+  let floor = -Infinity;
+
   // Read all positions first to avoid layout thrashing
   const tops = sections.map((section, index) => {
     const element = elements[index];
@@ -79,7 +82,9 @@ function positionSideBlocks(
     }
     const start = first.getBoundingClientRect().top - rootTop;
     const end = last.getBoundingClientRect().bottom - rootTop;
-    const top = Math.max(start, Math.min(stick, end - element.offsetHeight));
+    const height = element.offsetHeight;
+    const top = Math.max(start, Math.min(stick, end - height), floor);
+    floor = top + height;
     return `${top}px`;
   });
   tops.forEach((top, index) => {

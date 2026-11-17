@@ -26,6 +26,7 @@
   position: absolute;
   right: 0;
   width: var(--sd-aside-width);
+  padding-bottom: var(--space-2);
 }
 
 /* Side blocks sit at the top of their section */
