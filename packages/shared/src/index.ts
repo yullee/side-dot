@@ -14,9 +14,17 @@ export type IssueEntry =
   | ({ loadState: "ok"; stateColor: string } & Omit<Issue, "id">)
   | { loadState: Exclude<IssueLoadState, "ok"> };
 
+export type DriftKind =
+  "spec_changed" | "issue_changed" | "both_changed" | "text_deleted";
+export type DriftEntry = {
+  kind: DriftKind;
+  at: string;
+};
+
 export const FRAGMENT_NAME = "prosemirror";
 export const TITLE_NODE = "title";
 export const ISSUE_LINK_MARK = "issueLink";
 export const ISSUES_MAP_NAME = "issues";
+export const DRIFTS_MAP_NAME = "drifts";
 export const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
