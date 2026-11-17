@@ -17,12 +17,19 @@ export type {
   ButtonSize,
   ButtonVariant,
 } from "./components/Button/Button";
+export { Card } from "./components/Card/Card";
+export type { CardProps } from "./components/Card/Card";
 export { Dropdown, DropdownItem } from "./components/Dropdown/Dropdown";
 export type {
   DropdownItemProps,
   DropdownProps,
   DropdownOpenOn,
 } from "./components/Dropdown/Dropdown";
+export { IconButton } from "./components/IconButton/IconButton";
+export type {
+  IconButtonProps,
+  IconButtonSize,
+} from "./components/IconButton/IconButton";
 export { Header } from "./components/Header/Header";
 export type { HeaderProps } from "./components/Header/Header";
 export {

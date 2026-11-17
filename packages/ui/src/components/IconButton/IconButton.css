@@ -1,0 +1,42 @@
+@layer essenti {
+  .es-icon-button {
+    --_size: var(--control-height-md);
+
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--_size);
+    height: var(--_size);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition-colors);
+  }
+
+  .es-icon-button:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+  }
+
+  .es-icon-button:active:not(:disabled) {
+    background: var(--surface-active);
+  }
+
+  .es-icon-button:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--ring-accent);
+  }
+
+  .es-icon-button:disabled {
+    cursor: not-allowed;
+    opacity: var(--opacity-disabled);
+  }
+
+  .es-icon-button[data-size="sm"] {
+    --_size: var(--control-height-sm);
+  }
+}

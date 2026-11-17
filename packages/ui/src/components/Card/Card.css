@@ -1,0 +1,9 @@
+@layer essenti {
+  .es-card {
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    color: var(--text-primary);
+  }
+}
