@@ -8,7 +8,7 @@ import styles from "./Editor.module.css";
 
 type Section = { first: number; last: number; insertAt: number; ids: string[] };
 
-export type SideBlock = { element: HTMLElement; ids: string[] };
+export type SideBlockSlot = { element: HTMLElement; ids: string[] };
 
 const key = new PluginKey<Section[]>("sideBlocks");
 
@@ -93,7 +93,7 @@ function positionSideBlocks(
 }
 
 // Places a side block for each section
-export function sideBlocks(onChange: (blocks: SideBlock[]) => void) {
+export function sideBlocks(onChange: (slots: SideBlockSlot[]) => void) {
   const elements: HTMLElement[] = [];
   const elementAt = (index: number) => {
     if (!elements[index]) {

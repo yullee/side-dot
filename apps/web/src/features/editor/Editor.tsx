@@ -11,23 +11,20 @@ import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
 
-import { Button, Dropdown } from "@essenti/ui";
 import {
   ISSUE_LINK_MARK,
   ISSUES_MAP_NAME,
   type IssueEntry,
 } from "@side-dot/shared";
 
-import DriftCard from "./DriftCard";
 import { headingRules } from "./headings";
 import { highlightIssue, issueHighlight } from "./issueHighlight";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
 import { titleMeta } from "./meta";
 import { FRAGMENT_NAME, schema } from "./schema";
-import { sideBlocks, type SideBlock } from "./sideBlocks";
-import SyncedIssueIndicator from "./SyncedIssueIndicator";
-import SyncedIssueList from "./SyncedIssueList";
+import SideBlock from "./SideBlock";
+import { sideBlocks, type SideBlockSlot } from "./sideBlocks";
 import { titlePlaceholder } from "./title";
 
 import "prosemirror-view/style/prosemirror.css";
@@ -59,13 +56,13 @@ function linkedIssueIds(state: EditorState): string[] {
   return [...ids];
 }
 
-function isSameSideBlocks(a: SideBlock[], b: SideBlock[]): boolean {
+function isSameSlots(a: SideBlockSlot[], b: SideBlockSlot[]): boolean {
   return (
     a.length === b.length &&
     a.every(
-      (block, index) =>
-        block.element === b[index].element &&
-        block.ids.join() === b[index].ids.join(),
+      (slot, index) =>
+        slot.element === b[index].element &&
+        slot.ids.join() === b[index].ids.join(),
     )
   );
 }
@@ -83,7 +80,7 @@ export default function Editor({ documentId, token, meta }: Props) {
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
   const [entries, setEntries] = useState<Record<string, IssueEntry>>({});
   const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
-  const [blocks, setBlocks] = useState<SideBlock[]>([]);
+  const [slots, setSlots] = useState<SideBlockSlot[]>([]);
 
   const linkIssue = (issue: IssueResult) => {
     const view = viewRef.current;
@@ -142,7 +139,7 @@ export default function Editor({ documentId, token, meta }: Props) {
         titleMeta(metaElement),
         issueHighlight(),
         sideBlocks((next) =>
-          setBlocks((prev) => (isSameSideBlocks(prev, next) ? prev : next)),
+          setSlots((prev) => (isSameSlots(prev, next) ? prev : next)),
         ),
       ],
     });
@@ -182,42 +179,13 @@ export default function Editor({ documentId, token, meta }: Props) {
       <div ref={containerRef} className={styles.editor} />
       <LinkedIssues ids={linkedIds} entries={entries} />
       {metaElement && createPortal(meta, metaElement)}
-      {blocks.map(({ element, ids }, index) =>
+      {slots.map(({ element, ids }, index) =>
         createPortal(
-          <>
-            {/* TEMP: drift card preview with mock content */}
-            {ids.slice(0, 1).flatMap((id) => {
-              const entry = entries[id];
-              if (entry?.loadState !== "ok") return [];
-              return (
-                <DriftCard
-                  key={id}
-                  className={styles.driftCard}
-                  issue={entry}
-                  page={1}
-                  count={2}
-                  action={<Button>Update issue</Button>}
-                >
-                  <p style={{ margin: 0 }}>
-                    Description: <s>five</s> → ten
-                  </p>
-                </DriftCard>
-              );
-            })}
-            <Dropdown
-              openOn="hover"
-              trigger={<SyncedIssueIndicator ids={ids} entries={entries} />}
-              onToggle={(event) => {
-                if (event.newState === "closed") handleIssueHover(null);
-              }}
-            >
-              <SyncedIssueList
-                ids={ids}
-                entries={entries}
-                onHoverChange={handleIssueHover}
-              />
-            </Dropdown>
-          </>,
+          <SideBlock
+            ids={ids}
+            issues={entries}
+            onIssueHover={handleIssueHover}
+          />,
           element,
           index,
         ),
