@@ -135,7 +135,10 @@ export class RoomIssues {
   ) {
     this.map = doc.getMap(ISSUES_MAP_NAME);
     this.fragment = doc.getXmlFragment(FRAGMENT_NAME);
-    this.drifts = new RoomDrifts(name);
+    this.drifts = new RoomDrifts(name, doc, async (id) => {
+      const result = await this.fetch([id]);
+      return Array.isArray(result) ? (result[0]?.status ?? null) : null;
+    });
     for (const id of this.map.keys()) addToIndex(id, name);
 
     this.map.observe(this.onMapChange);
@@ -146,6 +149,7 @@ export class RoomIssues {
   destroy() {
     this.destroyed = true;
     clearTimeout(this.timer);
+    this.drifts.destroy();
     this.map.unobserve(this.onMapChange);
     this.fragment.unobserveDeep(this.onDocumentChange);
     for (const id of this.map.keys()) removeFromIndex(id, this.name);
@@ -186,7 +190,7 @@ export class RoomIssues {
       }
     });
     await Promise.all([
-      this.drifts.recordSpec(linkedText),
+      this.drifts.updateSpec(linkedText),
       this.load([...linkedText.keys()]),
     ]);
   }
@@ -194,7 +198,7 @@ export class RoomIssues {
   private async loadNew() {
     const linkedText = extractLinkedText(this.fragment);
     const ids = [...linkedText.keys()].filter((id) => !this.map.has(id));
-    await Promise.all([this.drifts.recordSpec(linkedText), this.load(ids)]);
+    await Promise.all([this.drifts.updateSpec(linkedText), this.load(ids)]);
   }
 
   private async load(requested: string[]) {
@@ -230,7 +234,7 @@ export class RoomIssues {
       if (result) {
         await Promise.all([
           this.save(result),
-          this.drifts.recordIssues(result),
+          this.drifts.updateIssues(result),
         ]);
       }
     } finally {
