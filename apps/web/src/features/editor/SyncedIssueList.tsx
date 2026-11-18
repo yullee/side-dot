@@ -6,25 +6,21 @@ import styles from "./SyncedIssueList.module.css";
 
 type Props = {
   ids: string[];
-  entries: Record<string, IssueEntry>;
+  issues: Record<string, IssueEntry>;
   onHoverChange?: (id: string | null) => void;
 };
 
-export default function SyncedIssueList({
-  ids,
-  entries,
-  onHoverChange,
-}: Props) {
-  const issues = ids
+export default function SyncedIssueList({ ids, issues, onHoverChange }: Props) {
+  const loaded = ids
     .flatMap((id) => {
-      const entry: IssueEntry | undefined = entries[id];
-      return entry?.loadState === "ok" ? [{ id, ...entry }] : [];
+      const issue: IssueEntry | undefined = issues[id];
+      return issue?.loadState === "ok" ? [{ id, ...issue }] : [];
     })
     .sort(
       (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status),
     );
 
-  return issues.map((issue) => (
+  return loaded.map((issue) => (
     <DropdownItem
       key={issue.id}
       onPointerEnter={() => onHoverChange?.(issue.id)}

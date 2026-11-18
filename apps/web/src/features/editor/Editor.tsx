@@ -78,7 +78,7 @@ export default function Editor({ documentId, token, meta }: Props) {
   const viewRef = useRef<EditorView>(null);
   const [canLink, setCanLink] = useState(false);
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
-  const [entries, setEntries] = useState<Record<string, IssueEntry>>({});
+  const [issues, setIssues] = useState<Record<string, IssueEntry>>({});
   const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
   const [slots, setSlots] = useState<SideBlockSlot[]>([]);
 
@@ -159,13 +159,13 @@ export default function Editor({ documentId, token, meta }: Props) {
     viewRef.current = view;
     view.focus();
     // Only the sync server writes this map, so its values are trusted
-    const issues = ydoc.getMap<IssueEntry>(ISSUES_MAP_NAME);
-    const updateEntries = () => setEntries(issues.toJSON());
-    issues.observe(updateEntries);
+    const issuesMap = ydoc.getMap<IssueEntry>(ISSUES_MAP_NAME);
+    const updateIssues = () => setIssues(issuesMap.toJSON());
+    issuesMap.observe(updateIssues);
 
     return () => {
       clearInterval(refreshTimer);
-      issues.unobserve(updateEntries);
+      issuesMap.unobserve(updateIssues);
       viewRef.current = null;
       view.destroy();
       provider.destroy();
@@ -177,13 +177,13 @@ export default function Editor({ documentId, token, meta }: Props) {
     <div>
       <IssueSearch canSelect={canLink} onSelect={linkIssue} />
       <div ref={containerRef} className={styles.editor} />
-      <LinkedIssues ids={linkedIds} entries={entries} />
+      <LinkedIssues ids={linkedIds} issues={issues} />
       {metaElement && createPortal(meta, metaElement)}
       {slots.map(({ element, ids }, index) =>
         createPortal(
           <SideBlock
             ids={ids}
-            issues={entries}
+            issues={issues}
             onIssueHover={handleIssueHover}
           />,
           element,

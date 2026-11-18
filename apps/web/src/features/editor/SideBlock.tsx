@@ -47,14 +47,14 @@ export default function SideBlock({
       })}
       <Dropdown
         openOn="hover"
-        trigger={<SyncedIssueIndicator ids={ids} entries={issues} />}
+        trigger={<SyncedIssueIndicator ids={ids} issues={issues} />}
         onToggle={(event) => {
           if (event.newState === "closed") onIssueHover(null);
         }}
       >
         <SyncedIssueList
           ids={ids}
-          entries={issues}
+          issues={issues}
           onHoverChange={onIssueHover}
         />
       </Dropdown>
