@@ -10,6 +10,7 @@ import {
   type IssueEntry,
 } from "@side-dot/shared";
 
+import { RoomDrifts } from "./drifts.ts";
 import { fetchIssues, type LinearIssue } from "./linear.ts";
 
 const ISSUE_ID_ATTR = "issueId";
@@ -41,18 +42,41 @@ function isIssueLink(attribute: string): boolean {
   );
 }
 
-export function extractIssueIds(fragment: Y.XmlFragment): Set<string> {
+function findIssueIds(attributes: object | undefined): Set<string> {
   const ids = new Set<string>();
+  for (const [name, value] of Object.entries(attributes ?? {})) {
+    const id = isIssueLink(name) ? value?.[ISSUE_ID_ATTR] : undefined;
+    if (typeof id === "string" && UUID.test(id)) ids.add(id.toLowerCase());
+  }
+  return ids;
+}
+
+// Returns the text linked to each issue, with separate ranges joined by "\n"
+export function extractLinkedText(
+  fragment: Y.XmlFragment,
+): Map<string, string> {
+  const ranges = new Map<string, string[]>();
   const visit = (parent: Y.XmlFragment | Y.XmlElement) => {
     for (const child of parent.toArray()) {
       if (child instanceof Y.XmlText) {
-        for (const op of child.toDelta() as { attributes?: object }[]) {
-          for (const [name, value] of Object.entries(op.attributes ?? {})) {
-            const id = isIssueLink(name) ? value?.[ISSUE_ID_ATTR] : undefined;
-            if (typeof id === "string" && UUID.test(id)) {
-              ids.add(id.toLowerCase());
-            }
+        let open = new Set<string>();
+        for (const op of child.toDelta() as {
+          insert?: unknown;
+          attributes?: object;
+        }[]) {
+          const text = op.insert;
+          if (typeof text !== "string") {
+            open = new Set();
+            continue;
           }
+          const ids = findIssueIds(op.attributes);
+          for (const id of ids) {
+            let list = ranges.get(id);
+            if (!list) ranges.set(id, (list = []));
+            if (open.has(id)) list[list.length - 1] += text;
+            else list.push(text);
+          }
+          open = ids;
         }
       } else if (child instanceof Y.XmlElement) {
         visit(child);
@@ -60,7 +84,11 @@ export function extractIssueIds(fragment: Y.XmlFragment): Set<string> {
     }
   };
   visit(fragment);
-  return ids;
+  return new Map([...ranges].map(([id, list]) => [id, list.join("\n")]));
+}
+
+export function extractIssueIds(fragment: Y.XmlFragment): Set<string> {
+  return new Set(extractLinkedText(fragment).keys());
 }
 
 function toEntries(
@@ -96,6 +124,7 @@ export class RoomIssues {
   private readonly map: Y.Map<IssueEntry>;
   private readonly fragment: Y.XmlFragment;
   private readonly loading = new Set<string>();
+  private readonly drifts: RoomDrifts;
   private ownerId?: Promise<string | null>;
   private timer?: NodeJS.Timeout;
   private destroyed = false;
@@ -106,6 +135,7 @@ export class RoomIssues {
   ) {
     this.map = doc.getMap(ISSUES_MAP_NAME);
     this.fragment = doc.getXmlFragment(FRAGMENT_NAME);
+    this.drifts = new RoomDrifts(name);
     for (const id of this.map.keys()) addToIndex(id, name);
 
     this.map.observe(this.onMapChange);
@@ -149,20 +179,22 @@ export class RoomIssues {
   };
 
   private async loadAll() {
-    const ids = extractIssueIds(this.fragment);
+    const linkedText = extractLinkedText(this.fragment);
     this.write(() => {
       for (const id of [...this.map.keys()]) {
-        if (!ids.has(id)) this.map.delete(id);
+        if (!linkedText.has(id)) this.map.delete(id);
       }
     });
-    await this.load([...ids]);
+    await Promise.all([
+      this.drifts.recordSpec(linkedText),
+      this.load([...linkedText.keys()]),
+    ]);
   }
 
   private async loadNew() {
-    const ids = [...extractIssueIds(this.fragment)].filter(
-      (id) => !this.map.has(id),
-    );
-    await this.load(ids);
+    const linkedText = extractLinkedText(this.fragment);
+    const ids = [...linkedText.keys()].filter((id) => !this.map.has(id));
+    await Promise.all([this.drifts.recordSpec(linkedText), this.load(ids)]);
   }
 
   private async load(requested: string[]) {
@@ -195,7 +227,12 @@ export class RoomIssues {
           if (!isSame(current, entry)) this.map.set(id, entry);
         }
       });
-      if (result) await this.save(result);
+      if (result) {
+        await Promise.all([
+          this.save(result),
+          this.drifts.recordIssues(result),
+        ]);
+      }
     } finally {
       for (const id of ids) this.loading.delete(id);
     }
