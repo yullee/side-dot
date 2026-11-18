@@ -80,7 +80,7 @@ export async function upsertIssueBaseline(
 export async function updateDivergence(
   documentId: string,
   issueId: string,
-  divergence: { at: Date; status: string } | null,
+  divergence: { at: Date; status: string | null } | null,
 ): Promise<void> {
   if (!divergence) {
     await getPool().query(
