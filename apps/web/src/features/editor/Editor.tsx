@@ -12,8 +12,10 @@ import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
 
 import {
+  DRIFTS_MAP_NAME,
   ISSUE_LINK_MARK,
   ISSUES_MAP_NAME,
+  type DriftEntry,
   type IssueEntry,
 } from "@side-dot/shared";
 
@@ -79,6 +81,7 @@ export default function Editor({ documentId, token, meta }: Props) {
   const [canLink, setCanLink] = useState(false);
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
   const [issues, setIssues] = useState<Record<string, IssueEntry>>({});
+  const [drifts, setDrifts] = useState<Record<string, DriftEntry>>({});
   const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
   const [slots, setSlots] = useState<SideBlockSlot[]>([]);
 
@@ -158,14 +161,18 @@ export default function Editor({ documentId, token, meta }: Props) {
     });
     viewRef.current = view;
     view.focus();
-    // Only the sync server writes this map, so its values are trusted
+    // Only the sync server writes these maps, so their values are trusted
     const issuesMap = ydoc.getMap<IssueEntry>(ISSUES_MAP_NAME);
     const updateIssues = () => setIssues(issuesMap.toJSON());
     issuesMap.observe(updateIssues);
+    const driftsMap = ydoc.getMap<DriftEntry>(DRIFTS_MAP_NAME);
+    const updateDrifts = () => setDrifts(driftsMap.toJSON());
+    driftsMap.observe(updateDrifts);
 
     return () => {
       clearInterval(refreshTimer);
       issuesMap.unobserve(updateIssues);
+      driftsMap.unobserve(updateDrifts);
       viewRef.current = null;
       view.destroy();
       provider.destroy();
@@ -184,6 +191,7 @@ export default function Editor({ documentId, token, meta }: Props) {
           <SideBlock
             ids={ids}
             issues={issues}
+            drifts={drifts}
             onIssueHover={handleIssueHover}
           />,
           element,

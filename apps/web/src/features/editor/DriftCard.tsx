@@ -8,7 +8,7 @@ import styles from "./DriftCard.module.css";
 import { statusDotProps } from "./issue";
 
 type Props = ComponentProps<typeof Card> & {
-  issue: Extract<IssueEntry, { loadState: "ok" }>;
+  issue: Extract<IssueEntry, { loadState: "ok" }> | null; // null when the issue couldn't be loaded
   page: number;
   count: number;
   onPageChange?: (page: number) => void;
@@ -32,25 +32,31 @@ export default function DriftCard({
       {...props}
       className={className ? `${styles.root} ${className}` : styles.root}
     >
-      <div className={styles.header}>
-        <span className={styles.dot}>
-          <StatusDot
+      {issue ? (
+        <div className={styles.header}>
+          <span className={styles.dot}>
+            <StatusDot
+              size="sm"
+              {...statusDotProps(issue.status, issue.stateColor)}
+            />
+          </span>
+          <p className={styles.heading}>
+            <span className={styles.identifier}>{issue.identifier}</span>{" "}
+            {issue.title}
+          </p>
+          <IconButton
             size="sm"
-            {...statusDotProps(issue.status, issue.stateColor)}
-          />
-        </span>
-        <p className={styles.heading}>
-          <span className={styles.identifier}>{issue.identifier}</span>{" "}
-          {issue.title}
-        </p>
-        <IconButton
-          size="sm"
-          title="Open in Linear"
-          onClick={() => window.open(issue.url, "_blank", "noopener")}
-        >
-          <ArrowUpRightIcon size={16} weight="light" />
-        </IconButton>
-      </div>
+            title="Open in Linear"
+            onClick={() => window.open(issue.url, "_blank", "noopener")}
+          >
+            <ArrowUpRightIcon size={16} weight="light" />
+          </IconButton>
+        </div>
+      ) : (
+        <div className={styles.header}>
+          <p className={styles.heading}>Issue unavailable</p>
+        </div>
+      )}
       {children}
       <div className={styles.footer}>
         {count > 1 && (
