@@ -4,16 +4,14 @@ import { getDocumentOwnerId, upsertIssues } from "@side-dot/db";
 import { getValidAccessToken } from "@side-dot/db/tokens";
 import {
   FRAGMENT_NAME,
-  ISSUE_LINK_MARK,
   ISSUES_MAP_NAME,
-  UUID,
   type IssueEntry,
 } from "@side-dot/shared";
+import { extractLinkedText } from "@side-dot/shared/linked-text";
 
 import { RoomDrifts } from "./drifts.ts";
 import { fetchIssues, type LinearIssue } from "./linear.ts";
 
-const ISSUE_ID_ATTR = "issueId";
 const DEBOUNCE_MS = 1_000; // 1 second
 const PERMANENT_FAILURES = new Set(["refresh_rejected"]);
 const ORIGIN = Symbol("issues");
@@ -33,58 +31,6 @@ function removeFromIndex(issueId: string, room: string) {
   const rooms = roomsByIssue.get(issueId);
   rooms?.delete(room);
   if (rooms?.size === 0) roomsByIssue.delete(issueId);
-}
-
-function isIssueLink(attribute: string): boolean {
-  return (
-    attribute === ISSUE_LINK_MARK ||
-    attribute.startsWith(`${ISSUE_LINK_MARK}--`)
-  );
-}
-
-function findIssueIds(attributes: object | undefined): Set<string> {
-  const ids = new Set<string>();
-  for (const [name, value] of Object.entries(attributes ?? {})) {
-    const id = isIssueLink(name) ? value?.[ISSUE_ID_ATTR] : undefined;
-    if (typeof id === "string" && UUID.test(id)) ids.add(id.toLowerCase());
-  }
-  return ids;
-}
-
-// Returns the text linked to each issue, with separate ranges joined by "\n"
-export function extractLinkedText(
-  fragment: Y.XmlFragment,
-): Map<string, string> {
-  const ranges = new Map<string, string[]>();
-  const visit = (parent: Y.XmlFragment | Y.XmlElement) => {
-    for (const child of parent.toArray()) {
-      if (child instanceof Y.XmlText) {
-        let open = new Set<string>();
-        for (const op of child.toDelta() as {
-          insert?: unknown;
-          attributes?: object;
-        }[]) {
-          const text = op.insert;
-          if (typeof text !== "string") {
-            open = new Set();
-            continue;
-          }
-          const ids = findIssueIds(op.attributes);
-          for (const id of ids) {
-            let list = ranges.get(id);
-            if (!list) ranges.set(id, (list = []));
-            if (open.has(id)) list[list.length - 1] += text;
-            else list.push(text);
-          }
-          open = ids;
-        }
-      } else if (child instanceof Y.XmlElement) {
-        visit(child);
-      }
-    }
-  };
-  visit(fragment);
-  return new Map([...ranges].map(([id, list]) => [id, list.join("\n")]));
 }
 
 export function extractIssueIds(fragment: Y.XmlFragment): Set<string> {

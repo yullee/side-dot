@@ -37,5 +37,11 @@ export const TITLE_NODE = "title";
 export const ISSUE_LINK_MARK = "issueLink";
 export const ISSUES_MAP_NAME = "issues";
 export const DRIFTS_MAP_NAME = "drifts";
+
+// Ignores whitespace-only edits
+export function normalizeText(value: string | null): string {
+  return (value ?? "").replace(/\s+/g, " ").trim();
+}
+
 export const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -9,6 +9,7 @@ import {
 } from "@side-dot/db";
 import {
   DRIFTS_MAP_NAME,
+  normalizeText,
   type DriftDiff,
   type DriftEntry,
   type DriftKind,
@@ -48,11 +49,6 @@ function getOrCreate(
   return baseline;
 }
 
-// Ignores whitespace-only edits
-function normalize(value: string | null): string {
-  return (value ?? "").replace(/\s+/g, " ").trim();
-}
-
 function findKind(
   baseline: DocumentIssue,
   text: string,
@@ -60,12 +56,13 @@ function findKind(
 ): DriftKind | null {
   const specChanged =
     baseline.specBaselinedAt !== null &&
-    normalize(text) !== normalize(baseline.specText);
+    normalizeText(text) !== normalizeText(baseline.specText);
   const issueChanged =
     baseline.issueBaselinedAt !== null &&
     issue !== undefined &&
-    (normalize(issue.title) !== normalize(baseline.issueTitle) ||
-      normalize(issue.description) !== normalize(baseline.issueDescription));
+    (normalizeText(issue.title) !== normalizeText(baseline.issueTitle) ||
+      normalizeText(issue.description) !==
+        normalizeText(baseline.issueDescription));
   if (specChanged && issueChanged) return "both_changed";
   if (specChanged) return "spec_changed";
   if (issueChanged) return "issue_changed";
@@ -88,13 +85,16 @@ export function toDiff(
   }
   if ((kind === "issue_changed" || kind === "both_changed") && issue) {
     const changes: NonNullable<DriftDiff["issue"]> = {};
-    if (normalize(issue.title) !== normalize(baseline.issueTitle)) {
+    if (normalizeText(issue.title) !== normalizeText(baseline.issueTitle)) {
       changes.title = {
         baseline: baseline.issueTitle ?? "",
         current: issue.title,
       };
     }
-    if (normalize(issue.description) !== normalize(baseline.issueDescription)) {
+    if (
+      normalizeText(issue.description) !==
+      normalizeText(baseline.issueDescription)
+    ) {
       changes.description = {
         baseline: baseline.issueDescription ?? "",
         current: issue.description ?? "",
