@@ -1,9 +1,15 @@
 import { jwtVerify } from "jose";
 
+import { getDocumentOrganizationId } from "@side-dot/db";
+
 export type SyncClaims = {
   userId: string;
   organizationId: string;
 };
+
+export type Access =
+  | { ok: true; userId: string }
+  | { ok: false; reason: "unauthorized" | "not_found" };
 
 export function getSecret(): Uint8Array {
   const secret = process.env.SYNC_TOKEN_SECRET;
@@ -37,4 +43,20 @@ export async function verifyToken(
     // Tampered, expired or malformed
     return null;
   }
+}
+
+// Checks the token, then that the document is still in the token's organization
+export async function authorize(
+  documentId: string,
+  token: string | null,
+): Promise<Access> {
+  const claims = await verifyToken(token, documentId);
+  if (!claims) return { ok: false, reason: "unauthorized" };
+
+  const organizationId = await getDocumentOrganizationId(documentId);
+  if (organizationId === null) return { ok: false, reason: "not_found" };
+  if (organizationId !== claims.organizationId) {
+    return { ok: false, reason: "unauthorized" };
+  }
+  return { ok: true, userId: claims.userId };
 }

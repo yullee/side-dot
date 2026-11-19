@@ -3,6 +3,7 @@ import { WebSocketServer } from "ws";
 
 import { getPool } from "@side-dot/db";
 
+import { getWebOrigin, handleApi } from "./api.ts";
 import { getSecret } from "./auth.ts";
 import { flushAll } from "./persistence.ts";
 import { handleConnection } from "./rooms.ts";
@@ -12,8 +13,9 @@ const HOST = process.env.HOST ?? "127.0.0.1";
 const MAX_PAYLOAD = 10 * 1024 * 1024; // 10 MB, down from the 100 MB default
 const HEALTH_TIMEOUT_MS = 2000;
 
-// Throw at startup if SYNC_TOKEN_SECRET is missing
+// Throw at startup if SYNC_TOKEN_SECRET or WEB_ORIGIN is missing
 getSecret();
+getWebOrigin();
 
 async function isDatabaseUp(): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined;
@@ -32,7 +34,7 @@ async function isDatabaseUp(): Promise<boolean> {
 
 const server = http.createServer(async (req, res) => {
   if (req.url !== "/healthz") {
-    res.writeHead(404).end();
+    await handleApi(req, res);
     return;
   }
   const healthy = !shuttingDown && (await isDatabaseUp());

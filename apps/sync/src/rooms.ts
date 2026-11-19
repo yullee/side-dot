@@ -6,10 +6,9 @@ import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 
-import { getDocumentOrganizationId } from "@side-dot/db";
 import { FRAGMENT_NAME, UUID } from "@side-dot/shared";
 
-import { verifyToken } from "./auth.ts";
+import { authorize } from "./auth.ts";
 import { RoomIssues } from "./issues.ts";
 import { bindState, markEdited, writeState } from "./persistence.ts";
 
@@ -201,22 +200,15 @@ function removeConnection(name: string, room: Room, conn: WebSocket) {
   closing.set(name, done);
 }
 
-async function authorize(
+async function authorizeConnection(
   name: string,
   token: string | null,
 ): Promise<Rejection | { userId: string }> {
-  const claims = await verifyToken(token, name);
-  if (!claims) return { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
-
-  // The document must still be in that organization
-  const organizationId = await getDocumentOrganizationId(name);
-  if (organizationId === null) {
-    return { code: CLOSE_NOT_FOUND, reason: "document not found" };
-  }
-  if (organizationId !== claims.organizationId) {
-    return { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
-  }
-  return { userId: claims.userId };
+  const access = await authorize(name, token);
+  if (access.ok) return { userId: access.userId };
+  return access.reason === "not_found"
+    ? { code: CLOSE_NOT_FOUND, reason: "document not found" }
+    : { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
 }
 
 export function handleConnection(conn: WebSocket, req: IncomingMessage) {
@@ -233,7 +225,7 @@ export function handleConnection(conn: WebSocket, req: IncomingMessage) {
   const name = path.toLowerCase();
 
   let room: Room | undefined;
-  const joined: Promise<Room | null> = authorize(
+  const joined: Promise<Room | null> = authorizeConnection(
     name,
     url.searchParams.get("token"),
   )
