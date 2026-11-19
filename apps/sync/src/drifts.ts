@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 
 import {
+  deleteDocumentIssue,
   getDocumentIssues,
   updateDivergence,
   upsertIssueBaseline,
@@ -27,6 +28,7 @@ export type FetchedIssue = IssueContent & {
 
 const ORIGIN = Symbol("drifts");
 const SPEC_KINDS: readonly DriftKind[] = ["spec_changed", "both_changed"];
+const UNLINK_WAIT_MS = 10_000; // 10 seconds
 
 function getOrCreate(
   baselines: Map<string, DocumentIssue>,
@@ -106,7 +108,8 @@ export class RoomDrifts {
   private baselines?: Promise<Map<string, DocumentIssue>>;
   private linkedText = new Map<string, string>();
   private readonly issues = new Map<string, FetchedIssue>();
-  private readonly writes = new Map<string, Promise<void>>();
+  private readonly writes = new Map<string, Promise<boolean>>();
+  private readonly unlinkedAt = new Map<string, number>();
   private destroyed = false;
 
   constructor(
@@ -127,10 +130,16 @@ export class RoomDrifts {
 
   async updateSpec(linkedText: Map<string, string>) {
     this.linkedText = linkedText;
+    for (const [issueId, at] of this.unlinkedAt) {
+      if (!linkedText.has(issueId) || Date.now() - at > UNLINK_WAIT_MS) {
+        this.unlinkedAt.delete(issueId);
+      }
+    }
     const baselines = await this.loadBaselines();
     if (!baselines) return;
 
     for (const [issueId, text] of linkedText) {
+      if (this.unlinkedAt.has(issueId)) continue;
       const baseline = getOrCreate(baselines, issueId);
       if (baseline.specBaselinedAt !== null) continue;
       baseline.specText = text;
@@ -155,6 +164,7 @@ export class RoomDrifts {
     if (!baselines) return;
 
     for (const { id, title, description } of issues) {
+      if (this.unlinkedAt.has(id)) continue;
       const baseline = getOrCreate(baselines, id);
       if (baseline.issueBaselinedAt !== null) continue;
       baseline.issueTitle = title;
@@ -173,6 +183,26 @@ export class RoomDrifts {
     }
     this.compute(baselines);
     await this.settle();
+  }
+
+  isUnlinked(issueId: string): boolean {
+    return this.unlinkedAt.has(issueId);
+  }
+
+  async unlink(issueId: string) {
+    if (this.linkedText.has(issueId)) this.unlinkedAt.set(issueId, Date.now());
+    const deleted = await this.enqueue(issueId, () =>
+      deleteDocumentIssue(this.name, issueId),
+    );
+    if (!deleted) {
+      this.unlinkedAt.delete(issueId);
+      throw new Error(`Couldn't unlink issue ${issueId}`);
+    }
+    this.issues.delete(issueId);
+    (await this.loadBaselines())?.delete(issueId);
+    if (!this.destroyed && this.map.has(issueId)) {
+      this.doc.transact(() => this.map.delete(issueId), ORIGIN);
+    }
   }
 
   // Returns null when the issue has no drift
@@ -228,14 +258,20 @@ export class RoomDrifts {
     );
   }
 
-  private enqueue(issueId: string, write: () => Promise<void>) {
-    const previous = this.writes.get(issueId) ?? Promise.resolve();
-    this.writes.set(
-      issueId,
-      previous.then(write).catch((err) => {
+  private enqueue(
+    issueId: string,
+    write: () => Promise<void>,
+  ): Promise<boolean> {
+    const previous = this.writes.get(issueId) ?? Promise.resolve(true);
+    const done = previous.then(write).then(
+      () => true,
+      (err) => {
         console.error(`[drifts] room=${this.name} write failed`, err);
-      }),
+        return false;
+      },
     );
+    this.writes.set(issueId, done);
+    return done;
   }
 
   private async settle() {

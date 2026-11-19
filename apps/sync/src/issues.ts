@@ -141,10 +141,18 @@ export class RoomIssues {
     ]);
   }
 
+  async unlink(issueId: string) {
+    await this.drifts.unlink(issueId);
+    this.write(() => this.map.delete(issueId));
+  }
+
   private async loadNew() {
     const linkedText = extractLinkedText(this.fragment);
-    const ids = [...linkedText.keys()].filter((id) => !this.map.has(id));
-    await Promise.all([this.drifts.updateSpec(linkedText), this.load(ids)]);
+    const spec = this.drifts.updateSpec(linkedText);
+    const ids = [...linkedText.keys()].filter(
+      (id) => !this.map.has(id) && !this.drifts.isUnlinked(id),
+    );
+    await Promise.all([spec, this.load(ids)]);
   }
 
   private async load(requested: string[]) {

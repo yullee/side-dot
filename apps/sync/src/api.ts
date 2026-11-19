@@ -4,6 +4,7 @@ import { UUID } from "@side-dot/shared";
 
 import { authorize } from "./auth.ts";
 import { handleDiff } from "./diff.ts";
+import { handleUnlink } from "./unlink.ts";
 
 export type ApiRequest = {
   documentId: string;
@@ -19,7 +20,10 @@ export type ApiHandler = (request: ApiRequest) => Promise<ApiResponse>;
 const ROUTE = /^\/documents\/([^/]+)\/issues\/([^/]+)\/([a-z]+)$/;
 
 // Keyed by "METHOD action"
-const routes = new Map<string, ApiHandler>([["GET diff", handleDiff]]);
+const routes = new Map<string, ApiHandler>([
+  ["GET diff", handleDiff],
+  ["POST unlink", handleUnlink],
+]);
 
 export function getWebOrigin(): string {
   const origin = process.env.WEB_ORIGIN;

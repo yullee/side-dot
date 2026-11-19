@@ -9,7 +9,6 @@ import * as Y from "yjs";
 import { FRAGMENT_NAME, UUID } from "@side-dot/shared";
 
 import { authorize } from "./auth.ts";
-import type { RoomDrifts } from "./drifts.ts";
 import { RoomIssues } from "./issues.ts";
 import { bindState, markEdited, writeState } from "./persistence.ts";
 
@@ -212,8 +211,8 @@ async function authorizeConnection(
     : { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
 }
 
-export function getRoomDrifts(documentId: string): RoomDrifts | undefined {
-  return rooms.get(documentId)?.issues?.drifts;
+export function getRoomIssues(documentId: string): RoomIssues | undefined {
+  return rooms.get(documentId)?.issues;
 }
 
 export function handleConnection(conn: WebSocket, req: IncomingMessage) {
