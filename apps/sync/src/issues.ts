@@ -124,7 +124,7 @@ export class RoomIssues {
   private readonly map: Y.Map<IssueEntry>;
   private readonly fragment: Y.XmlFragment;
   private readonly loading = new Set<string>();
-  private readonly drifts: RoomDrifts;
+  readonly drifts: RoomDrifts;
   private ownerId?: Promise<string | null>;
   private timer?: NodeJS.Timeout;
   private destroyed = false;

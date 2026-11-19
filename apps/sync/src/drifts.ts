@@ -17,7 +17,7 @@ import {
 // Never written to a shared map: users may not have access to the issue
 export type IssueContent = { title: string; description: string | null };
 
-type FetchedIssue = IssueContent & {
+export type FetchedIssue = IssueContent & {
   id: string;
   status: IssueStatus;
   updatedAt: Date;
@@ -69,6 +69,47 @@ function findKind(
   if (specChanged) return "spec_changed";
   if (issueChanged) return "issue_changed";
   return null;
+}
+
+type TextChange = { baseline: string; current: string };
+
+export type DriftDiff = {
+  kind: DriftKind;
+  spec?: TextChange;
+  issue?: { title?: TextChange; description?: TextChange };
+};
+
+// Includes only the spec and issue fields that changed
+export function toDiff(
+  kind: DriftKind,
+  baseline: DocumentIssue,
+  text: string | undefined,
+  issue: FetchedIssue | undefined,
+): DriftDiff {
+  const diff: DriftDiff = { kind };
+  if (kind !== "issue_changed") {
+    diff.spec = {
+      baseline: baseline.specText ?? "",
+      current: kind === "text_deleted" ? "" : (text ?? ""),
+    };
+  }
+  if ((kind === "issue_changed" || kind === "both_changed") && issue) {
+    const changes: NonNullable<DriftDiff["issue"]> = {};
+    if (normalize(issue.title) !== normalize(baseline.issueTitle)) {
+      changes.title = {
+        baseline: baseline.issueTitle ?? "",
+        current: issue.title,
+      };
+    }
+    if (normalize(issue.description) !== normalize(baseline.issueDescription)) {
+      changes.description = {
+        baseline: baseline.issueDescription ?? "",
+        current: issue.description ?? "",
+      };
+    }
+    if (changes.title || changes.description) diff.issue = changes;
+  }
+  return diff;
 }
 
 export class RoomDrifts {
@@ -143,6 +184,20 @@ export class RoomDrifts {
     }
     this.compute(baselines);
     await this.settle();
+  }
+
+  // Returns null when the issue has no drift
+  async getDiff(issueId: string): Promise<DriftDiff | null> {
+    const drift = this.map.get(issueId);
+    const baselines = await this.loadBaselines();
+    const baseline = baselines?.get(issueId);
+    if (!drift || !baseline) return null;
+    return toDiff(
+      drift.kind,
+      baseline,
+      this.linkedText.get(issueId),
+      this.issues.get(issueId),
+    );
   }
 
   private compute(baselines: Map<string, DocumentIssue>) {

@@ -9,6 +9,7 @@ import * as Y from "yjs";
 import { FRAGMENT_NAME, UUID } from "@side-dot/shared";
 
 import { authorize } from "./auth.ts";
+import type { RoomDrifts } from "./drifts.ts";
 import { RoomIssues } from "./issues.ts";
 import { bindState, markEdited, writeState } from "./persistence.ts";
 
@@ -209,6 +210,10 @@ async function authorizeConnection(
   return access.reason === "not_found"
     ? { code: CLOSE_NOT_FOUND, reason: "document not found" }
     : { code: CLOSE_UNAUTHORIZED, reason: "unauthorized" };
+}
+
+export function getRoomDrifts(documentId: string): RoomDrifts | undefined {
+  return rooms.get(documentId)?.issues?.drifts;
 }
 
 export function handleConnection(conn: WebSocket, req: IncomingMessage) {
