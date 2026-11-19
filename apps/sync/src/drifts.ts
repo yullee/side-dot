@@ -9,6 +9,7 @@ import {
 } from "@side-dot/db";
 import {
   DRIFTS_MAP_NAME,
+  type DriftDiff,
   type DriftEntry,
   type DriftKind,
   type IssueStatus,
@@ -70,14 +71,6 @@ function findKind(
   if (issueChanged) return "issue_changed";
   return null;
 }
-
-type TextChange = { baseline: string; current: string };
-
-export type DriftDiff = {
-  kind: DriftKind;
-  spec?: TextChange;
-  issue?: { title?: TextChange; description?: TextChange };
-};
 
 // Includes only the spec and issue fields that changed
 export function toDiff(

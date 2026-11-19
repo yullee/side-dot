@@ -21,6 +21,17 @@ export type DriftEntry = {
   at: string;
 };
 
+export type TextChange = { baseline: string; current: string };
+export type IssueAccess = "ok" | "no_access" | "linear_error";
+
+// Response of GET /documents/:docId/issues/:issueId/diff
+export type DriftDiff = {
+  kind: DriftKind;
+  spec?: TextChange;
+  issue?: { title?: TextChange; description?: TextChange };
+  issueUnavailable?: Exclude<IssueAccess, "ok">;
+};
+
 export const FRAGMENT_NAME = "prosemirror";
 export const TITLE_NODE = "title";
 export const ISSUE_LINK_MARK = "issueLink";

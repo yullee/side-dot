@@ -1,8 +1,7 @@
 import { getValidAccessToken } from "@side-dot/db/tokens";
+import type { IssueAccess } from "@side-dot/shared";
 
 import { fetchIssues } from "./linear.ts";
-
-export type IssueAccess = "ok" | "no_access" | "linear_error";
 
 const CACHE_MS = 60_000; // 1 minute
 const cache = new Map<string, { access: IssueAccess; expiresAt: number }>();
