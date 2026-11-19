@@ -27,7 +27,8 @@ export type IssueAccess = "ok" | "no_access" | "linear_error";
 // Response of GET /documents/:docId/issues/:issueId/diff
 export type DriftDiff = {
   kind: DriftKind;
-  spec?: TextChange;
+  // The client computes the current spec text from its own document
+  spec?: { baseline: string };
   issue?: { title?: TextChange; description?: TextChange };
   issueUnavailable?: Exclude<IssueAccess, "ok">;
 };

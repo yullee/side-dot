@@ -73,15 +73,11 @@ function findKind(
 export function toDiff(
   kind: DriftKind,
   baseline: DocumentIssue,
-  text: string | undefined,
   issue: FetchedIssue | undefined,
 ): DriftDiff {
   const diff: DriftDiff = { kind };
   if (kind !== "issue_changed") {
-    diff.spec = {
-      baseline: baseline.specText ?? "",
-      current: kind === "text_deleted" ? "" : (text ?? ""),
-    };
+    diff.spec = { baseline: baseline.specText ?? "" };
   }
   if ((kind === "issue_changed" || kind === "both_changed") && issue) {
     const changes: NonNullable<DriftDiff["issue"]> = {};
@@ -185,12 +181,7 @@ export class RoomDrifts {
     const baselines = await this.loadBaselines();
     const baseline = baselines?.get(issueId);
     if (!drift || !baseline) return null;
-    return toDiff(
-      drift.kind,
-      baseline,
-      this.linkedText.get(issueId),
-      this.issues.get(issueId),
-    );
+    return toDiff(drift.kind, baseline, this.issues.get(issueId));
   }
 
   private compute(baselines: Map<string, DocumentIssue>) {
