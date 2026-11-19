@@ -27,7 +27,11 @@ export type FetchedIssue = IssueContent & {
 };
 
 const ORIGIN = Symbol("drifts");
-const SPEC_KINDS: readonly DriftKind[] = ["spec_changed", "both_changed"];
+const SPEC_KINDS: readonly DriftKind[] = [
+  "text_deleted",
+  "spec_changed",
+  "both_changed",
+];
 const UNLINK_WAIT_MS = 10_000; // 10 seconds
 
 function getOrCreate(
@@ -53,9 +57,12 @@ function getOrCreate(
 
 function findKind(
   baseline: DocumentIssue,
-  text: string,
+  text: string | undefined,
   issue: FetchedIssue | undefined,
 ): DriftKind | null {
+  if (text === undefined) {
+    return baseline.specBaselinedAt !== null ? "text_deleted" : null;
+  }
   const specChanged =
     baseline.specBaselinedAt !== null &&
     normalizeText(text) !== normalizeText(baseline.specText);
@@ -205,6 +212,11 @@ export class RoomDrifts {
     }
   }
 
+  async getIssueIds(): Promise<string[]> {
+    const baselines = await this.loadBaselines();
+    return baselines ? [...baselines.keys()] : [];
+  }
+
   // Returns null when the issue has no drift
   async getDiff(issueId: string): Promise<DriftDiff | null> {
     const drift = this.map.get(issueId);
@@ -216,11 +228,9 @@ export class RoomDrifts {
 
   private compute(baselines: Map<string, DocumentIssue>) {
     const drifts = new Map<string, DriftEntry>();
-    for (const [issueId, text] of this.linkedText) {
-      const baseline = baselines.get(issueId);
-      if (!baseline) continue;
+    for (const [issueId, baseline] of baselines) {
       const issue = this.issues.get(issueId);
-      const kind = findKind(baseline, text, issue);
+      const kind = findKind(baseline, this.linkedText.get(issueId), issue);
 
       if (kind && SPEC_KINDS.includes(kind)) {
         const at = baseline.specDivergedAt ?? this.recordDivergence(baseline);

@@ -130,14 +130,18 @@ export class RoomIssues {
 
   private async loadAll() {
     const linkedText = extractLinkedText(this.fragment);
+    const ids = new Set([
+      ...linkedText.keys(),
+      ...(await this.drifts.getIssueIds()),
+    ]);
     this.write(() => {
       for (const id of [...this.map.keys()]) {
-        if (!linkedText.has(id)) this.map.delete(id);
+        if (!ids.has(id)) this.map.delete(id);
       }
     });
     await Promise.all([
       this.drifts.updateSpec(linkedText),
-      this.load([...linkedText.keys()]),
+      this.load([...ids]),
     ]);
   }
 
