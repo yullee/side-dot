@@ -1,16 +1,22 @@
 import { useState, type ComponentProps } from "react";
+import type * as Y from "yjs";
 
 import { Dropdown } from "@essenti/ui";
-import type { DriftEntry, DriftKind, IssueEntry } from "@side-dot/shared";
-
-import { formatRelativeTime } from "@/lib/date/format";
+import type {
+  DriftDiff,
+  DriftEntry,
+  DriftKind,
+  IssueEntry,
+} from "@side-dot/shared";
 
 import DriftCard from "./DriftCard";
+import DriftChanges from "./DriftChanges";
 import styles from "./SideBlock.module.css";
 import SyncedIssueIndicator from "./SyncedIssueIndicator";
 import SyncedIssueList from "./SyncedIssueList";
 
 type DriftItem = {
+  id: string;
   drift: DriftEntry;
   issue: Extract<IssueEntry, { loadState: "ok" }> | null;
 };
@@ -40,8 +46,8 @@ function findDriftItems(
       const drift = drifts[id];
       const issue: IssueEntry | undefined = issues[id];
       if (!drift || !issue) return [];
-      if (issue.loadState === "ok") return [{ drift, issue }];
-      if (issue.loadState === "error") return [{ drift, issue: null }];
+      if (issue.loadState === "ok") return [{ id, drift, issue }];
+      if (issue.loadState === "error") return [{ id, drift, issue: null }];
       return [];
     })
     .sort(
@@ -55,6 +61,8 @@ type Props = Omit<ComponentProps<"div">, "children"> & {
   ids: string[];
   issues: Record<string, IssueEntry>;
   drifts: Record<string, DriftEntry>;
+  fragment: Y.XmlFragment | null;
+  loadDiff: (issueId: string) => Promise<DriftDiff | null>;
   onIssueHover: (id: string | null) => void;
 };
 
@@ -62,6 +70,8 @@ export default function SideBlock({
   ids,
   issues,
   drifts,
+  fragment,
+  loadDiff,
   onIssueHover,
   className,
   ...props
@@ -83,10 +93,15 @@ export default function SideBlock({
           count={items.length}
           onPageChange={setPage}
         >
-          <p className={styles.summary}>
-            {KIND_LABELS[current.drift.kind]} ·{" "}
-            {formatRelativeTime(new Date(current.drift.at), undefined)}
-          </p>
+          {fragment && (
+            <DriftChanges
+              key={`${current.id}:${current.drift.kind}:${current.drift.at}`}
+              issueId={current.id}
+              fragment={fragment}
+              load={() => loadDiff(current.id)}
+              fallback={KIND_LABELS[current.drift.kind]}
+            />
+          )}
         </DriftCard>
       )}
       <Dropdown

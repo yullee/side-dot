@@ -15,6 +15,7 @@ import {
   DRIFTS_MAP_NAME,
   ISSUE_LINK_MARK,
   ISSUES_MAP_NAME,
+  type DriftDiff,
   type DriftEntry,
   type IssueEntry,
 } from "@side-dot/shared";
@@ -34,6 +35,7 @@ import "prosemirror-view/style/prosemirror.css";
 import styles from "./Editor.module.css";
 
 const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL!;
+const SYNC_HTTP_URL = SYNC_URL.replace(/^ws/, "http");
 const TOKEN_REFRESH_MS = 4 * 60 * 1000; // 4 minutes, before the 5-minute expiry
 
 function canLinkIssue(state: EditorState): boolean {
@@ -78,11 +80,14 @@ type Props = {
 export default function Editor({ documentId, token, meta }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
+  const tokenRef = useRef(token);
+  const refreshTokenRef = useRef<() => Promise<boolean>>(null);
   const [canLink, setCanLink] = useState(false);
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
   const [issues, setIssues] = useState<Record<string, IssueEntry>>({});
   const [drifts, setDrifts] = useState<Record<string, DriftEntry>>({});
   const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
+  const [fragment, setFragment] = useState<Y.XmlFragment | null>(null);
   const [slots, setSlots] = useState<SideBlockSlot[]>([]);
 
   const linkIssue = (issue: IssueResult) => {
@@ -98,9 +103,38 @@ export default function Editor({ documentId, token, meta }: Props) {
     if (viewRef.current) highlightIssue(viewRef.current, id);
   };
 
+  // Retries once with a refreshed token on 401
+  const fetchSync = async (path: string, init: RequestInit = {}) => {
+    const send = () =>
+      fetch(`${SYNC_HTTP_URL}${path}`, {
+        ...init,
+        cache: "no-store",
+        headers: {
+          ...init.headers,
+          Authorization: `Bearer ${tokenRef.current}`,
+        },
+      });
+    const response = await send();
+    if (response.status !== 401) return response;
+    const refreshed = await refreshTokenRef.current?.();
+    return refreshed ? send() : response;
+  };
+
+  // Returns null when the issue no longer has drift
+  const loadDiff = async (issueId: string): Promise<DriftDiff | null> => {
+    const response = await fetchSync(
+      `/documents/${documentId}/issues/${issueId}/diff`,
+    );
+    if (response.status === 404) return null;
+    if (!response.ok)
+      throw new Error(`diff request failed: ${response.status}`);
+    return response.json();
+  };
+
   useEffect(() => {
     if (!containerRef.current) return;
 
+    tokenRef.current = token;
     const ydoc = new Y.Doc();
     const provider = new WebsocketProvider(SYNC_URL, documentId, ydoc, {
       params: { token },
@@ -108,20 +142,26 @@ export default function Editor({ documentId, token, meta }: Props) {
     const fragment = ydoc.getXmlFragment(FRAGMENT_NAME);
     const metaElement = document.createElement("div");
     setMetaElement(metaElement);
+    setFragment(fragment);
 
+    // Returns whether the token was refreshed
     const refreshToken = async () => {
       try {
         const response = await fetch(`/api/sync-token?doc=${documentId}`, {
           cache: "no-store",
         });
-        if (!response.ok) return;
+        if (!response.ok) return false;
         const { token } = (await response.json()) as { token: string };
+        tokenRef.current = token;
         // The next reconnect uses the new token
         provider.params = { token };
+        return true;
       } catch {
         // Ignore network errors; the next reconnect will try again
+        return false;
       }
     };
+    refreshTokenRef.current = refreshToken;
     const refreshTimer = setInterval(refreshToken, TOKEN_REFRESH_MS);
     provider.on("connection-close", refreshToken);
 
@@ -171,6 +211,7 @@ export default function Editor({ documentId, token, meta }: Props) {
 
     return () => {
       clearInterval(refreshTimer);
+      refreshTokenRef.current = null;
       issuesMap.unobserve(updateIssues);
       driftsMap.unobserve(updateDrifts);
       viewRef.current = null;
@@ -192,6 +233,8 @@ export default function Editor({ documentId, token, meta }: Props) {
             ids={ids}
             issues={issues}
             drifts={drifts}
+            fragment={fragment}
+            loadDiff={loadDiff}
             onIssueHover={handleIssueHover}
           />,
           element,
