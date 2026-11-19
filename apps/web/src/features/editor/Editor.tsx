@@ -89,6 +89,9 @@ export default function Editor({ documentId, token, meta }: Props) {
   const [metaElement, setMetaElement] = useState<HTMLElement | null>(null);
   const [fragment, setFragment] = useState<Y.XmlFragment | null>(null);
   const [slots, setSlots] = useState<SideBlockSlot[]>([]);
+  const [pendingUnlinks, setPendingUnlinks] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
 
   const linkIssue = (issue: IssueResult) => {
     const view = viewRef.current;
@@ -98,6 +101,46 @@ export default function Editor({ documentId, token, meta }: Props) {
     view.dispatch(view.state.tr.addMark(from, to, mark));
     view.focus();
   };
+
+  const unlinkIssue = async (issueId: string) => {
+    const view = viewRef.current;
+    if (!view) return;
+    const { tr } = view.state;
+    view.state.doc.descendants((node, pos) => {
+      for (const mark of node.marks) {
+        if (
+          mark.type.name === ISSUE_LINK_MARK &&
+          mark.attrs.issueId === issueId
+        ) {
+          tr.removeMark(pos, pos + node.nodeSize, mark);
+        }
+      }
+    });
+    view.dispatch(tr);
+    highlightIssue(view, null);
+
+    setPendingUnlinks((prev) => new Set(prev).add(issueId));
+    try {
+      const response = await fetchSync(
+        `/documents/${documentId}/issues/${issueId}/unlink`,
+        { method: "POST" },
+      );
+      if (!response.ok) {
+        throw new Error(`unlink request failed: ${response.status}`);
+      }
+    } catch (err) {
+      console.error(err);
+      setPendingUnlinks((prev) => {
+        const next = new Set(prev);
+        next.delete(issueId);
+        return next;
+      });
+    }
+  };
+
+  const visibleDrifts = Object.fromEntries(
+    Object.entries(drifts).filter(([id]) => !pendingUnlinks.has(id)),
+  );
 
   const handleIssueHover = (id: string | null) => {
     if (viewRef.current) highlightIssue(viewRef.current, id);
@@ -203,7 +246,14 @@ export default function Editor({ documentId, token, meta }: Props) {
     view.focus();
     // Only the sync server writes these maps, so their values are trusted
     const issuesMap = ydoc.getMap<IssueEntry>(ISSUES_MAP_NAME);
-    const updateIssues = () => setIssues(issuesMap.toJSON());
+    const updateIssues = () => {
+      const next = issuesMap.toJSON();
+      setIssues(next);
+      setPendingUnlinks((prev) => {
+        const pending = new Set([...prev].filter((id) => id in next));
+        return pending.size === prev.size ? prev : pending;
+      });
+    };
     issuesMap.observe(updateIssues);
     const driftsMap = ydoc.getMap<DriftEntry>(DRIFTS_MAP_NAME);
     const updateDrifts = () => setDrifts(driftsMap.toJSON());
@@ -232,10 +282,11 @@ export default function Editor({ documentId, token, meta }: Props) {
           <SideBlock
             ids={ids}
             issues={issues}
-            drifts={drifts}
+            drifts={visibleDrifts}
             fragment={fragment}
             loadDiff={loadDiff}
             onIssueHover={handleIssueHover}
+            onIssueUnlink={unlinkIssue}
           />,
           element,
           index,

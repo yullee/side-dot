@@ -64,6 +64,7 @@ type Props = Omit<ComponentProps<"div">, "children"> & {
   fragment: Y.XmlFragment | null;
   loadDiff: (issueId: string) => Promise<DriftDiff | null>;
   onIssueHover: (id: string | null) => void;
+  onIssueUnlink: (id: string) => void;
 };
 
 export default function SideBlock({
@@ -73,6 +74,7 @@ export default function SideBlock({
   fragment,
   loadDiff,
   onIssueHover,
+  onIssueUnlink,
   className,
   ...props
 }: Props) {
@@ -115,6 +117,7 @@ export default function SideBlock({
           ids={ids}
           issues={issues}
           onHoverChange={onIssueHover}
+          onUnlink={onIssueUnlink}
         />
       </Dropdown>
     </div>
