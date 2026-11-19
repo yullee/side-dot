@@ -102,3 +102,13 @@ export async function updateDivergence(
     [documentId, issueId, divergence.at, divergence.status],
   );
 }
+
+export async function deleteDocumentIssue(
+  documentId: string,
+  issueId: string,
+): Promise<void> {
+  await getPool().query(
+    "DELETE FROM document_issues WHERE document_id = $1 AND issue_id = $2",
+    [documentId, issueId],
+  );
+}

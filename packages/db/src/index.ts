@@ -9,6 +9,7 @@ export {
 } from "./documents.ts";
 export type { DocumentSummary } from "./documents.ts";
 export {
+  deleteDocumentIssue,
   getDocumentIssues,
   updateDivergence,
   upsertIssueBaseline,
