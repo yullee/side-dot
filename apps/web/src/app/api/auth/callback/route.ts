@@ -8,6 +8,7 @@ import { isAllowlisted } from "@/auth/allowlist";
 import { exchangeCode, fetchViewer, STATE_COOKIE } from "@/auth/linear";
 import { RETURN_TO_COOKIE, toSafePath } from "@/auth/returnTo";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
+import type { LoginError } from "@/features/login/LoginScreen";
 
 function redirectTo(path: string) {
   return NextResponse.redirect(new URL(path, process.env.APP_URL));
@@ -23,8 +24,11 @@ function isExpectedState(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function fail(error: "cancelled" | "expired" | "failed" | "not_allowed") {
-  const response = redirectTo(`/login?error=${error}`);
+function fail(request: NextRequest, error: LoginError) {
+  const params = new URLSearchParams({ error });
+  const returnTo = toSafePath(request.cookies.get(RETURN_TO_COOKIE)?.value);
+  if (returnTo !== "/") params.set("returnTo", returnTo);
+  const response = redirectTo(`/login?${params}`);
   response.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
   response.cookies.delete({ name: RETURN_TO_COOKIE, path: "/api/auth" });
   return response;
@@ -35,28 +39,28 @@ export async function GET(request: NextRequest) {
   const code = params.get("code");
 
   const oauthError = params.get("error");
-  if (oauthError === "access_denied") return fail("cancelled");
+  if (oauthError === "access_denied") return fail(request, "canceled");
   if (oauthError) {
     console.error(
       "[auth] linear error",
       oauthError,
       params.get("error_description"),
     );
-    return fail("failed");
+    return fail(request, "failed");
   }
 
   const expectedState = request.cookies.get(STATE_COOKIE)?.value;
   if (!isExpectedState(params.get("state"), expectedState)) {
-    return fail("expired");
+    return fail(request, "failed");
   }
-  if (!code) return fail("failed");
+  if (!code) return fail(request, "failed");
 
   try {
     const tokens = await exchangeCode(code);
     const viewer = await fetchViewer(tokens.accessToken);
     if (!isAllowlisted(viewer.organization.id)) {
       console.info("[auth] organization not allowed", viewer.organization.id);
-      return fail("not_allowed");
+      return fail(request, "not_allowed");
     }
 
     await upsertOrganization(viewer.organization);
@@ -85,6 +89,6 @@ export async function GET(request: NextRequest) {
     return response;
   } catch (err) {
     console.error("[auth] login failed", err);
-    return fail("failed");
+    return fail(request, "failed");
   }
 }
