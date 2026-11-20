@@ -31,7 +31,13 @@ export type DriftDiff = {
   spec?: { baseline: string };
   issue?: { title?: TextChange; description?: TextChange };
   issueUnavailable?: Exclude<IssueAccess, "ok">;
+  issueUpdatedAt?: string;
 };
+
+export type DriftSide = "spec" | "issue";
+
+export type ReviewRequest = DriftEntry &
+  ({ side: "spec" } | { side: "issue"; issueUpdatedAt: string });
 
 export const FRAGMENT_NAME = "prosemirror";
 export const TITLE_NODE = "title";
