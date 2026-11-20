@@ -51,7 +51,7 @@ export default function IssueSearch({ canSelect, onSelect, inputRef }: Props) {
           search(event.target.value);
         }}
       />
-      {error && <p>Couldn&apos;t load issues</p>}
+      {error && <p>{"Couldn't load issues"}</p>}
       {issues && issues.length === 0 && <p>No issues found</p>}
       {issues && issues.length > 0 && !canSelect && (
         <p>Select text in the document to link an issue</p>

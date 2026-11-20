@@ -13,15 +13,15 @@ type Props = {
 const ERRORS: Record<LoginError, { title: string; body: string }> = {
   canceled: {
     title: "Linear login was canceled",
-    body: "Nothing was shared with side.dot. Try again when you’re ready.",
+    body: "Nothing was shared with side.dot. Try again when you're ready.",
   },
   failed: {
-    title: "Couldn’t log you in",
+    title: "Couldn't log you in",
     body: "Something went wrong while connecting to Linear. Try again in a moment.",
   },
   not_allowed: {
     title: "side.dot is in private preview",
-    body: "Your Linear workspace isn’t on the preview list yet.",
+    body: "Your Linear workspace isn't on the preview list yet.",
   },
 };
 
