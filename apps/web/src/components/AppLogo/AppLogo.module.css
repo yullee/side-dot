@@ -1,0 +1,12 @@
+.root {
+  display: block;
+  flex: none;
+}
+
+.block {
+  fill: var(--sd-logo-block);
+}
+
+.dot {
+  fill: var(--sd-logo-dot);
+}

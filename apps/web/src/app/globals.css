@@ -2,6 +2,8 @@
   --sd-content-max-width: 980px;
   --sd-aside-width: 280px;
   --sd-highlight: var(--amber-2);
+  --sd-logo-block: #171717;
+  --sd-logo-dot: #4f7a3a;
 }
 
 html {
