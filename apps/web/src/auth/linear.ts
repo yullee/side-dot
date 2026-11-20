@@ -1,6 +1,6 @@
 // Linear OAuth: https://linear.app/developers/oauth-2-0-authentication
 
-const SCOPE = "read,issues:create";
+const SCOPE = "read,issues:create,comments:create";
 export const STATE_COOKIE = "oauth_state";
 
 function getConfig() {
