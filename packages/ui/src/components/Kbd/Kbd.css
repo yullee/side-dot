@@ -1,0 +1,13 @@
+@layer essenti {
+  .es-kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-1);
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: 4px;
+    background: var(--surface-sunken);
+    color: inherit;
+    font-size: var(--font-size-micro);
+    font-family: var(--font-sans);
+  }
+}
