@@ -10,12 +10,16 @@ import {
 } from "@side-dot/db";
 import {
   DRIFTS_MAP_NAME,
+  FRAGMENT_NAME,
   normalizeText,
   type DriftDiff,
   type DriftEntry,
   type DriftKind,
+  type DriftSide,
   type IssueStatus,
+  type ReviewRequest,
 } from "@side-dot/shared";
+import { extractLinkedText } from "@side-dot/shared/linked-text";
 
 // Never written to a shared map: users may not have access to the issue
 export type IssueContent = { title: string; description: string | null };
@@ -33,6 +37,16 @@ const SPEC_KINDS: readonly DriftKind[] = [
   "both_changed",
 ];
 const UNLINK_WAIT_MS = 10_000; // 10 seconds
+const SIDE_KINDS: Record<DriftSide, readonly DriftKind[]> = {
+  spec: ["spec_changed", "both_changed", "text_deleted"],
+  issue: ["issue_changed", "both_changed"],
+};
+const REVIEWABLE_KINDS: Record<DriftSide, readonly DriftKind[]> = {
+  spec: ["spec_changed", "both_changed"],
+  issue: ["issue_changed", "both_changed"],
+};
+
+export type ReviewResult = "ok" | "drift_changed" | "invalid_side";
 
 function getOrCreate(
   baselines: Map<string, DocumentIssue>,
@@ -89,6 +103,7 @@ export function toDiff(
     diff.spec = { baseline: baseline.specText ?? "" };
   }
   if ((kind === "issue_changed" || kind === "both_changed") && issue) {
+    diff.issueUpdatedAt = issue.updatedAt.toISOString();
     const changes: NonNullable<DriftDiff["issue"]> = {};
     if (normalizeText(issue.title) !== normalizeText(baseline.issueTitle)) {
       changes.title = {
@@ -210,6 +225,49 @@ export class RoomDrifts {
     if (!this.destroyed && this.map.has(issueId)) {
       this.doc.transact(() => this.map.delete(issueId), ORIGIN);
     }
+  }
+
+  async review(issueId: string, seen: ReviewRequest): Promise<ReviewResult> {
+    const { side } = seen;
+    if (!REVIEWABLE_KINDS[side].includes(seen.kind)) return "invalid_side";
+    const drift = this.map.get(issueId);
+    if (!drift || !SIDE_KINDS[side].includes(drift.kind)) return "ok";
+    if (drift.kind !== seen.kind || drift.at !== seen.at) {
+      return "drift_changed";
+    }
+    const baselines = await this.loadBaselines();
+    const baseline = baselines?.get(issueId);
+    if (!baselines || !baseline) return "drift_changed";
+
+    if (side === "spec") {
+      const fragment = this.doc.getXmlFragment(FRAGMENT_NAME);
+      this.linkedText = extractLinkedText(fragment);
+      const text = this.linkedText.get(issueId);
+      if (text === undefined) return "drift_changed";
+      const saved = await this.enqueue(issueId, () =>
+        upsertSpecBaseline(this.name, issueId, text),
+      );
+      if (!saved) throw new Error(`Couldn't review issue ${issueId}`);
+      baseline.specText = text;
+      baseline.specBaselinedAt = new Date();
+      baseline.specDivergedAt = null;
+      baseline.statusAtDivergence = null;
+    } else {
+      const issue = this.issues.get(issueId);
+      if (issue?.updatedAt.toISOString() !== seen.issueUpdatedAt) {
+        return "drift_changed";
+      }
+      const { title, description } = issue;
+      const saved = await this.enqueue(issueId, () =>
+        upsertIssueBaseline(this.name, issueId, { title, description }),
+      );
+      if (!saved) throw new Error(`Couldn't review issue ${issueId}`);
+      baseline.issueTitle = title;
+      baseline.issueDescription = description;
+      baseline.issueBaselinedAt = new Date();
+    }
+    this.compute(baselines);
+    return "ok";
   }
 
   async getIssueIds(): Promise<string[]> {

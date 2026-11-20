@@ -14,6 +14,6 @@ export const handleDiff: ApiHandler = async ({
 
   const access = await checkIssueAccess(userId, issueId);
   if (access === "ok") return { status: 200, body: diff };
-  const { issue: _, ...rest } = diff;
+  const { issue: _, issueUpdatedAt: __, ...rest } = diff;
   return { status: 200, body: { ...rest, issueUnavailable: access } };
 };
