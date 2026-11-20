@@ -141,7 +141,7 @@ const TOKEN_URL = "https://api.linear.app/oauth/token";
 const REFRESH_BEFORE_EXPIRY_MS = 2 * 60 * 1000; // 2 minutes
 
 export type AccessTokenResult =
-  | { ok: true; token: string }
+  | { ok: true; token: string; scope: string }
   | {
       ok: false;
       reason:
@@ -153,6 +153,10 @@ export type AccessTokenResult =
     };
 
 type Failure = Extract<AccessTokenResult, { ok: false }>;
+
+export function hasScope(scope: string, name: string): boolean {
+  return scope.split(/[\s,]+/).includes(name);
+}
 
 const refreshing = new Map<string, Promise<AccessTokenResult>>();
 
@@ -187,7 +191,7 @@ export async function getValidAccessToken(
     !expiresAt ||
     expiresAt.getTime() - Date.now() > REFRESH_BEFORE_EXPIRY_MS
   ) {
-    return { ok: true, token: tokens.accessToken };
+    return { ok: true, token: tokens.accessToken, scope: tokens.scope };
   }
   if (!tokens.refreshToken) return fail(userId, "no_refresh_token");
 
@@ -277,5 +281,5 @@ async function refreshTokens(
   } catch {
     return fail(userId, "refresh_failed");
   }
-  return { ok: true, token: next.accessToken };
+  return { ok: true, token: next.accessToken, scope: next.scope };
 }
