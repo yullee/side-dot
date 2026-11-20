@@ -20,6 +20,7 @@ import {
   type IssueEntry,
 } from "@side-dot/shared";
 
+import DeletedTextSideBlock from "./DeletedTextSideBlock";
 import { headingRules } from "./headings";
 import { highlightIssue, issueHighlight } from "./issueHighlight";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
@@ -79,6 +80,7 @@ type Props = {
 
 export default function Editor({ documentId, token, meta }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const deletedTextRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
   const tokenRef = useRef(token);
   const refreshTokenRef = useRef<() => Promise<boolean>>(null);
@@ -224,8 +226,9 @@ export default function Editor({ documentId, token, meta }: Props) {
         titlePlaceholder(),
         titleMeta(metaElement),
         issueHighlight(),
-        sideBlocks((next) =>
-          setSlots((prev) => (isSameSlots(prev, next) ? prev : next)),
+        sideBlocks(
+          (next) => setSlots((prev) => (isSameSlots(prev, next) ? prev : next)),
+          deletedTextRef.current,
         ),
       ],
     });
@@ -274,7 +277,19 @@ export default function Editor({ documentId, token, meta }: Props) {
   return (
     <div>
       <IssueSearch canSelect={canLink} onSelect={linkIssue} />
-      <div ref={containerRef} className={styles.editor} />
+      <div className={styles.body}>
+        <div ref={containerRef} className={styles.editor} />
+        <div ref={deletedTextRef} className={styles.deletedText}>
+          <DeletedTextSideBlock
+            linkedIds={linkedIds}
+            issues={issues}
+            drifts={visibleDrifts}
+            fragment={fragment}
+            loadDiff={loadDiff}
+            onUnlink={unlinkIssue}
+          />
+        </div>
+      </div>
       <LinkedIssues ids={linkedIds} issues={issues} />
       {metaElement && createPortal(meta, metaElement)}
       {slots.map(({ element, ids }, index) =>

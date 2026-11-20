@@ -52,10 +52,11 @@ function findScrollParent(element: HTMLElement): HTMLElement {
 }
 
 // Each side block follows the scroll within its section, without overlapping
-// the one above
+// the one above or the reserved block at the top
 function positionSideBlocks(
   view: EditorView,
   elements: HTMLElement[],
+  reserved: HTMLElement | null,
   scroller: HTMLElement,
 ) {
   const sections = key.getState(view.state) ?? [];
@@ -70,6 +71,9 @@ function positionSideBlocks(
   const stick = viewportTop + offset - rootTop;
 
   let floor = -Infinity;
+  if (reserved && getComputedStyle(reserved).position === "absolute") {
+    floor = reserved.getBoundingClientRect().bottom - rootTop;
+  }
 
   // Read all positions first to avoid layout thrashing
   const tops = sections.map((section, index) => {
@@ -92,8 +96,11 @@ function positionSideBlocks(
   });
 }
 
-// Places a side block for each section
-export function sideBlocks(onChange: (slots: SideBlockSlot[]) => void) {
+// Places a side block for each section, below the reserved block
+export function sideBlocks(
+  onChange: (slots: SideBlockSlot[]) => void,
+  reserved: HTMLElement | null,
+) {
   const elements: HTMLElement[] = [];
   const elementAt = (index: number) => {
     if (!elements[index]) {
@@ -135,11 +142,12 @@ export function sideBlocks(onChange: (slots: SideBlockSlot[]) => void) {
       const schedule = () => {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() =>
-          positionSideBlocks(view, elements, scroller),
+          positionSideBlocks(view, elements, reserved, scroller),
         );
       };
       const observer = new ResizeObserver(schedule);
       observer.observe(view.dom);
+      if (reserved) observer.observe(reserved);
       scrollTarget.addEventListener("scroll", schedule, { passive: true });
 
       let prev: Section[] | undefined;

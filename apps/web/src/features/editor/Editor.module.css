@@ -1,5 +1,13 @@
-.editor {
+.body {
   container-type: inline-size;
+  position: relative;
+}
+
+.deletedText {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--sd-aside-width);
 }
 
 .editor :global(.ProseMirror) {
@@ -33,6 +41,11 @@
 @container (width < 720px) {
   .editor :global(.ProseMirror) {
     padding-right: 0;
+  }
+
+  .deletedText {
+    position: static;
+    width: auto;
   }
 
   .sideBlock {
