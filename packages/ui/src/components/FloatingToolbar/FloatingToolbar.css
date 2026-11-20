@@ -1,0 +1,53 @@
+@layer essenti {
+  .es-floating-toolbar {
+    display: flex;
+    z-index: var(--z-floating-toolbar);
+    position: fixed;
+    align-items: center;
+    padding: var(--space-1);
+    gap: var(--space-1);
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    -webkit-backdrop-filter: var(--backdrop-glass);
+    backdrop-filter: var(--backdrop-glass);
+    background: var(--surface-glass);
+    box-shadow: var(--shadow-overlay);
+    white-space: nowrap;
+    animation: es-floating-toolbar-in var(--duration-fast) var(--ease-out);
+  }
+
+  .es-floating-toolbar-separator {
+    flex: none;
+    align-self: stretch;
+    width: 1px;
+    margin: var(--space-1) 2px;
+    background: var(--border-subtle);
+  }
+
+  @keyframes es-floating-toolbar-in {
+    from {
+      transform: translateY(4px);
+      opacity: 0;
+    }
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .es-floating-toolbar {
+      background: var(--surface-raised);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .es-floating-toolbar {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: var(--surface-raised);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .es-floating-toolbar {
+      animation: none;
+    }
+  }
+}

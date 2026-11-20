@@ -56,6 +56,8 @@
     --surface-active: var(--neutral-5);
     --surface-inverse: var(--neutral-12);
     --surface-overlay: var(--scrim-ink);
+    --surface-glass: rgba(255, 255, 255, 0.72);
+    --backdrop-glass: blur(14px) saturate(1.8);
 
     /* Text */
     --text-primary: var(--neutral-12);
@@ -215,6 +217,9 @@
     --sidebar-width-collapsed: 68px;
     --header-height: 64px;
     --header-pad-x: var(--space-6);
+
+    /* Stacking */
+    --z-floating-toolbar: 1200;
   }
 
   /* Focus ring */

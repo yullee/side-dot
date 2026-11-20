@@ -25,6 +25,14 @@ export type {
   DropdownProps,
   DropdownOpenOn,
 } from "./components/Dropdown/Dropdown";
+export {
+  FloatingToolbar,
+  FloatingToolbarSeparator,
+} from "./components/FloatingToolbar/FloatingToolbar";
+export type {
+  FloatingToolbarProps,
+  FloatingToolbarSeparatorProps,
+} from "./components/FloatingToolbar/FloatingToolbar";
 export { IconButton } from "./components/IconButton/IconButton";
 export type {
   IconButtonProps,
