@@ -29,6 +29,12 @@ import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
 import { titleMeta } from "./meta";
 import { FRAGMENT_NAME, schema } from "./schema";
+import SelectionToolbar from "./SelectionToolbar";
+import {
+  dismissSelectionToolbar,
+  selectionToolbar,
+  type SelectionRect,
+} from "./selectionToolbarPlugin";
 import SideBlock from "./SideBlock";
 import { sideBlocks, type SideBlockSlot } from "./sideBlocks";
 import { titlePlaceholder } from "./title";
@@ -83,6 +89,10 @@ type Props = {
 export default function Editor({ documentId, token, meta }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const deletedTextRef = useRef<HTMLDivElement>(null);
+  const issueSearchRef = useRef<HTMLInputElement>(null);
+  const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(
+    null,
+  );
   const viewRef = useRef<EditorView>(null);
   const tokenRef = useRef(token);
   const refreshTokenRef = useRef<() => Promise<boolean>>(null);
@@ -268,6 +278,7 @@ export default function Editor({ documentId, token, meta }: Props) {
         headingRules(schema),
         keymap(baseKeymap),
         titlePlaceholder(),
+        selectionToolbar(canLinkIssue, setSelectionRect),
         titleMeta(metaElement),
         issueHighlight(),
         sideBlocks(
@@ -320,7 +331,11 @@ export default function Editor({ documentId, token, meta }: Props) {
 
   return (
     <div>
-      <IssueSearch canSelect={canLink} onSelect={linkIssue} />
+      <IssueSearch
+        canSelect={canLink}
+        onSelect={linkIssue}
+        inputRef={issueSearchRef}
+      />
       <div className={styles.body}>
         <div ref={containerRef} className={styles.editor} />
         <div ref={deletedTextRef} className={styles.deletedText}>
@@ -337,6 +352,18 @@ export default function Editor({ documentId, token, meta }: Props) {
       </div>
       <LinkedIssues ids={linkedIds} issues={issues} />
       {metaElement && createPortal(meta, metaElement)}
+      {selectionRect && (
+        <SelectionToolbar
+          rect={selectionRect}
+          onLinkIssue={() => issueSearchRef.current?.focus()}
+          onEscape={() => {
+            const view = viewRef.current;
+            if (!view) return;
+            dismissSelectionToolbar(view);
+            view.focus();
+          }}
+        />
+      )}
       {slots.map(({ element, ids }, index) =>
         createPortal(
           <SideBlock

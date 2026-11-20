@@ -1,17 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type Ref } from "react";
 
 export type IssueResult = { id: string; identifier: string; title: string };
 
 type Props = {
   canSelect: boolean;
   onSelect: (issue: IssueResult) => void;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 const DEBOUNCE_MS = 250;
 
-export default function IssueSearch({ canSelect, onSelect }: Props) {
+export default function IssueSearch({ canSelect, onSelect, inputRef }: Props) {
   const [query, setQuery] = useState("");
   const [issues, setIssues] = useState<IssueResult[] | null>(null);
   const [error, setError] = useState(false);
@@ -40,6 +41,7 @@ export default function IssueSearch({ canSelect, onSelect }: Props) {
   return (
     <div>
       <input
+        ref={inputRef}
         type="search"
         placeholder="Search Linear issues"
         value={query}
