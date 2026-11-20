@@ -3,9 +3,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { UUID } from "@side-dot/shared";
 
 import { authorize } from "./auth.ts";
+import { handleComment } from "./comment.ts";
 import { handleDiff } from "./diff.ts";
 import { handleReview } from "./review.ts";
 import { handleUnlink } from "./unlink.ts";
+import { getWebOrigin } from "./webOrigin.ts";
 
 export type ApiRequest = {
   documentId: string;
@@ -26,15 +28,10 @@ const ROUTE = /^\/documents\/([^/]+)\/issues\/([^/]+)\/([a-z]+)$/;
 // Keyed by "METHOD action"
 const routes = new Map<string, ApiHandler>([
   ["GET diff", handleDiff],
+  ["POST comment", handleComment],
   ["POST review", handleReview],
   ["POST unlink", handleUnlink],
 ]);
-
-export function getWebOrigin(): string {
-  const origin = process.env.WEB_ORIGIN;
-  if (!origin) throw new Error("WEB_ORIGIN must be set");
-  return origin;
-}
 
 function send(res: ServerResponse, { status, body }: ApiResponse) {
   res.writeHead(status, { "Content-Type": "application/json" });

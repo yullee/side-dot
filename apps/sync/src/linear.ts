@@ -53,6 +53,48 @@ function toIssue(node: IssueNode, status: IssueStatus): LinearIssue {
   };
 }
 
+export async function fetchCommentCreate(
+  accessToken: string,
+  issueId: string,
+  body: string,
+): Promise<boolean> {
+  try {
+    const response = await fetch(GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        query: `
+          mutation CommentCreate($input: CommentCreateInput!) {
+            commentCreate(input: $input) { success }
+          }
+        `,
+        variables: { input: { issueId, body } },
+      }),
+    });
+    if (!response.ok) {
+      console.warn(`[linear] commentCreate status=${response.status}`);
+      return false;
+    }
+    const result = (await response.json()) as {
+      data?: { commentCreate: { success: boolean } };
+      errors?: { message: string }[];
+    };
+    if (!result.data?.commentCreate.success) {
+      console.warn(
+        `[linear] commentCreate error=${result.errors?.[0]?.message}`,
+      );
+      return false;
+    }
+    return true;
+  } catch {
+    console.warn("[linear] commentCreate failed");
+    return false;
+  }
+}
+
 // Returns null when the request fails
 export async function fetchIssues(
   accessToken: string,

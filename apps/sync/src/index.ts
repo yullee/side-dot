@@ -3,10 +3,11 @@ import { WebSocketServer } from "ws";
 
 import { getPool } from "@side-dot/db";
 
-import { getWebOrigin, handleApi } from "./api.ts";
+import { handleApi } from "./api.ts";
 import { getSecret } from "./auth.ts";
 import { flushAll } from "./persistence.ts";
 import { handleConnection } from "./rooms.ts";
+import { getWebOrigin } from "./webOrigin.ts";
 
 const PORT = Number(process.env.PORT ?? 1234);
 const HOST = process.env.HOST ?? "127.0.0.1";

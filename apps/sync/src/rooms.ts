@@ -215,6 +215,10 @@ export function getRoomIssues(documentId: string): RoomIssues | undefined {
   return rooms.get(documentId)?.issues;
 }
 
+export function getRoomDoc(documentId: string): Y.Doc | undefined {
+  return rooms.get(documentId)?.doc;
+}
+
 export function handleConnection(conn: WebSocket, req: IncomingMessage) {
   conn.binaryType = "arraybuffer";
 
