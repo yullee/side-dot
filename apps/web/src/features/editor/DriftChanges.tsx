@@ -1,6 +1,6 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { diffWordsWithSpace, type ChangeObject } from "diff";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 import type * as Y from "yjs";
 
 import {
@@ -15,7 +15,7 @@ import styles from "./DriftChanges.module.css";
 type Props = {
   issueId: string;
   fragment: Y.XmlFragment;
-  load: () => Promise<DriftDiff | null>;
+  diff: DriftDiff | null;
   fallback: string;
 };
 
@@ -110,24 +110,11 @@ function Change({ label, edits }: Row) {
 export default function DriftChanges({
   issueId,
   fragment,
-  load,
+  diff,
   fallback,
 }: Props) {
-  const [diff, setDiff] = useState<DriftDiff | null>(null);
   const [specText, setSpecText] = useState<string | null>(null);
-  const loadDiff = useEffectEvent(load);
   const hasSpec = diff?.spec !== undefined;
-
-  // The parent remounts this with a new key when the drift changes
-  useEffect(() => {
-    let current = true;
-    loadDiff()
-      .then((next) => current && setDiff(next))
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, []);
 
   // Recomputes the current spec text at most once per frame while typing
   useEffect(() => {

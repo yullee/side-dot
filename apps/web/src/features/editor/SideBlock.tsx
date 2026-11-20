@@ -2,9 +2,14 @@ import type { ComponentProps } from "react";
 import type * as Y from "yjs";
 
 import { Dropdown } from "@essenti/ui";
-import type { DriftDiff, DriftEntry, IssueEntry } from "@side-dot/shared";
+import type {
+  DriftDiff,
+  DriftEntry,
+  IssueEntry,
+  ReviewRequest,
+} from "@side-dot/shared";
 
-import DriftCards from "./DriftCards";
+import DriftCards, { type ReviewOutcome } from "./DriftCards";
 import { findDriftItems } from "./driftItems";
 import styles from "./SideBlock.module.css";
 import SyncedIssueIndicator from "./SyncedIssueIndicator";
@@ -16,6 +21,7 @@ type Props = Omit<ComponentProps<"div">, "children"> & {
   drifts: Record<string, DriftEntry>;
   fragment: Y.XmlFragment | null;
   loadDiff: (issueId: string) => Promise<DriftDiff | null>;
+  review: (issueId: string, request: ReviewRequest) => Promise<ReviewOutcome>;
   onIssueHover: (id: string | null) => void;
   onIssueUnlink: (id: string) => void;
 };
@@ -26,6 +32,7 @@ export default function SideBlock({
   drifts,
   fragment,
   loadDiff,
+  review,
   onIssueHover,
   onIssueUnlink,
   className,
@@ -45,6 +52,7 @@ export default function SideBlock({
         items={items}
         fragment={fragment}
         loadDiff={loadDiff}
+        review={review}
       />
       <Dropdown
         openOn="hover"

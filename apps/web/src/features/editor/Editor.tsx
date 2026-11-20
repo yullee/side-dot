@@ -18,9 +18,11 @@ import {
   type DriftDiff,
   type DriftEntry,
   type IssueEntry,
+  type ReviewRequest,
 } from "@side-dot/shared";
 
 import DeletedTextSideBlock from "./DeletedTextSideBlock";
+import type { ReviewOutcome } from "./DriftCards";
 import { headingRules } from "./headings";
 import { highlightIssue, issueHighlight } from "./issueHighlight";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
@@ -176,6 +178,29 @@ export default function Editor({ documentId, token, meta }: Props) {
     return response.json();
   };
 
+  const reviewDrift = async (
+    issueId: string,
+    request: ReviewRequest,
+  ): Promise<ReviewOutcome> => {
+    try {
+      const response = await fetchSync(
+        `/documents/${documentId}/issues/${issueId}/review`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(request),
+        },
+      );
+      if (response.ok) return "ok";
+      if (response.status === 409) return "drift_changed";
+      if (response.status === 403) return "no_access";
+      if (response.status === 502) return "linear_error";
+      return "error";
+    } catch {
+      return "error";
+    }
+  };
+
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -300,6 +325,7 @@ export default function Editor({ documentId, token, meta }: Props) {
             drifts={visibleDrifts}
             fragment={fragment}
             loadDiff={loadDiff}
+            review={reviewDrift}
             onIssueHover={handleIssueHover}
             onIssueUnlink={unlinkIssue}
           />,
