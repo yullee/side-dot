@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { Button } from "@essenti/ui";
 
+import { toSafePath } from "@/auth/returnTo";
 import { getSession } from "@/auth/session";
 
 const ERRORS: Record<string, string> = {
@@ -13,9 +14,10 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  if (await getSession()) redirect("/");
+  const { error, returnTo } = await searchParams;
+  const path = toSafePath(returnTo);
+  if (await getSession()) redirect(path);
 
-  const { error } = await searchParams;
   const message = typeof error === "string" ? ERRORS[error] : undefined;
 
   return (
@@ -23,6 +25,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <h1>side.dot</h1>
       {message && <p role="alert">{message}</p>}
       <form action="/api/auth/login">
+        {path !== "/" && <input type="hidden" name="returnTo" value={path} />}
         <Button type="submit" variant="primary">
           Log in with Linear
         </Button>

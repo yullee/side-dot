@@ -6,6 +6,7 @@ import { upsertUser } from "@side-dot/db/tokens";
 
 import { isAllowlisted } from "@/auth/allowlist";
 import { exchangeCode, fetchViewer, STATE_COOKIE } from "@/auth/linear";
+import { RETURN_TO_COOKIE, toSafePath } from "@/auth/returnTo";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
 
 function redirectTo(path: string) {
@@ -25,6 +26,7 @@ function isExpectedState(
 function fail(error: "cancelled" | "expired" | "failed" | "not_allowed") {
   const response = redirectTo(`/login?error=${error}`);
   response.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
+  response.cookies.delete({ name: RETURN_TO_COOKIE, path: "/api/auth" });
   return response;
 }
 
@@ -69,7 +71,8 @@ export async function GET(request: NextRequest) {
       tokens,
     );
 
-    const response = redirectTo("/");
+    const returnTo = toSafePath(request.cookies.get(RETURN_TO_COOKIE)?.value);
+    const response = redirectTo(returnTo);
     response.cookies.set(SESSION_COOKIE, await createSession(viewer.id), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -78,6 +81,7 @@ export async function GET(request: NextRequest) {
       maxAge: SESSION_MAX_AGE,
     });
     response.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
+    response.cookies.delete({ name: RETURN_TO_COOKIE, path: "/api/auth" });
     return response;
   } catch (err) {
     console.error("[auth] login failed", err);
