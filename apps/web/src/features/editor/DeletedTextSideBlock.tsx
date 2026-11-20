@@ -1,10 +1,9 @@
 import type * as Y from "yjs";
 
-import { Button } from "@essenti/ui";
 import type { DriftDiff, DriftEntry, IssueEntry } from "@side-dot/shared";
 
 import styles from "./DeletedTextSideBlock.module.css";
-import DriftCards from "./DriftCards";
+import DriftCards, { type ActionOutcome } from "./DriftCards";
 import { findDriftItems } from "./driftItems";
 
 type Props = {
@@ -13,6 +12,7 @@ type Props = {
   drifts: Record<string, DriftEntry>;
   fragment: Y.XmlFragment | null;
   loadDiff: (issueId: string) => Promise<DriftDiff | null>;
+  comment: (issueId: string, seen: DriftEntry) => Promise<ActionOutcome>;
   onUnlink: (issueId: string) => void;
 };
 
@@ -22,6 +22,7 @@ export default function DeletedTextSideBlock({
   drifts,
   fragment,
   loadDiff,
+  comment,
   onUnlink,
 }: Props) {
   const ids = Object.keys(drifts).filter(
@@ -37,11 +38,8 @@ export default function DeletedTextSideBlock({
         items={items}
         fragment={fragment}
         loadDiff={loadDiff}
-        action={(issueId) => (
-          <Button size="sm" onClick={() => onUnlink(issueId)}>
-            Unlink
-          </Button>
-        )}
+        comment={comment}
+        onUnlink={onUnlink}
       />
     </section>
   );

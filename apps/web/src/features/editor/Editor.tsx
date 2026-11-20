@@ -22,7 +22,7 @@ import {
 } from "@side-dot/shared";
 
 import DeletedTextSideBlock from "./DeletedTextSideBlock";
-import type { ReviewOutcome } from "./DriftCards";
+import type { ActionOutcome } from "./DriftCards";
 import { headingRules } from "./headings";
 import { highlightIssue, issueHighlight } from "./issueHighlight";
 import IssueSearch, { type IssueResult } from "./IssueSearch";
@@ -178,28 +178,47 @@ export default function Editor({ documentId, token, meta }: Props) {
     return response.json();
   };
 
-  const reviewDrift = async (
+  const sendDriftAction = async (
     issueId: string,
-    request: ReviewRequest,
-  ): Promise<ReviewOutcome> => {
+    action: "review" | "comment",
+    body: ReviewRequest | DriftEntry,
+  ): Promise<ActionOutcome> => {
     try {
       const response = await fetchSync(
-        `/documents/${documentId}/issues/${issueId}/review`,
+        `/documents/${documentId}/issues/${issueId}/${action}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(request),
+          body: JSON.stringify(body),
         },
       );
       if (response.ok) return "ok";
-      if (response.status === 409) return "drift_changed";
-      if (response.status === 403) return "no_access";
-      if (response.status === 502) return "linear_error";
-      return "error";
+      const { error } = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      switch (error) {
+        case "in_progress":
+          return "ok";
+        case "drift_changed":
+        case "no_access":
+        case "linear_error":
+          return error;
+        case "missing_scope":
+        case "reauth_required":
+          return "reauth_required";
+        default:
+          return "error";
+      }
     } catch {
       return "error";
     }
   };
+
+  const reviewDrift = (issueId: string, request: ReviewRequest) =>
+    sendDriftAction(issueId, "review", request);
+
+  const commentOnIssue = (issueId: string, seen: DriftEntry) =>
+    sendDriftAction(issueId, "comment", seen);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -311,6 +330,7 @@ export default function Editor({ documentId, token, meta }: Props) {
             drifts={visibleDrifts}
             fragment={fragment}
             loadDiff={loadDiff}
+            comment={commentOnIssue}
             onUnlink={unlinkIssue}
           />
         </div>
@@ -326,6 +346,7 @@ export default function Editor({ documentId, token, meta }: Props) {
             fragment={fragment}
             loadDiff={loadDiff}
             review={reviewDrift}
+            comment={commentOnIssue}
             onIssueHover={handleIssueHover}
             onIssueUnlink={unlinkIssue}
           />,

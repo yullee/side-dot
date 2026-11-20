@@ -9,7 +9,7 @@ import type {
   ReviewRequest,
 } from "@side-dot/shared";
 
-import DriftCards, { type ReviewOutcome } from "./DriftCards";
+import DriftCards, { type ActionOutcome } from "./DriftCards";
 import { findDriftItems } from "./driftItems";
 import styles from "./SideBlock.module.css";
 import SyncedIssueIndicator from "./SyncedIssueIndicator";
@@ -21,7 +21,8 @@ type Props = Omit<ComponentProps<"div">, "children"> & {
   drifts: Record<string, DriftEntry>;
   fragment: Y.XmlFragment | null;
   loadDiff: (issueId: string) => Promise<DriftDiff | null>;
-  review: (issueId: string, request: ReviewRequest) => Promise<ReviewOutcome>;
+  review: (issueId: string, request: ReviewRequest) => Promise<ActionOutcome>;
+  comment: (issueId: string, seen: DriftEntry) => Promise<ActionOutcome>;
   onIssueHover: (id: string | null) => void;
   onIssueUnlink: (id: string) => void;
 };
@@ -33,6 +34,7 @@ export default function SideBlock({
   fragment,
   loadDiff,
   review,
+  comment,
   onIssueHover,
   onIssueUnlink,
   className,
@@ -53,6 +55,7 @@ export default function SideBlock({
         fragment={fragment}
         loadDiff={loadDiff}
         review={review}
+        comment={comment}
       />
       <Dropdown
         openOn="hover"

@@ -1,23 +1,40 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type * as Y from "yjs";
 
-import { Button } from "@essenti/ui";
-import type { DriftDiff, DriftSide, ReviewRequest } from "@side-dot/shared";
+import { Button, DropdownItem } from "@essenti/ui";
+import type {
+  DriftDiff,
+  DriftEntry,
+  DriftSide,
+  ReviewRequest,
+} from "@side-dot/shared";
 
 import DriftCard from "./DriftCard";
 import styles from "./DriftCards.module.css";
 import DriftChanges from "./DriftChanges";
 import { KIND_LABELS, type DriftItem } from "./driftItems";
 
-export type ReviewOutcome =
-  "ok" | "drift_changed" | "no_access" | "linear_error" | "error";
+export type ActionOutcome =
+  | "ok"
+  | "drift_changed"
+  | "no_access"
+  | "reauth_required"
+  | "linear_error"
+  | "error";
 
 type Props = {
   items: DriftItem[];
   fragment: Y.XmlFragment | null;
   loadDiff: (issueId: string) => Promise<DriftDiff | null>;
-  review?: (issueId: string, request: ReviewRequest) => Promise<ReviewOutcome>;
-  action?: (issueId: string) => ReactNode;
+  review?: (issueId: string, request: ReviewRequest) => Promise<ActionOutcome>;
+  comment?: (issueId: string, seen: DriftEntry) => Promise<ActionOutcome>;
+  onUnlink?: (issueId: string) => void;
   className?: string;
 };
 
@@ -28,14 +45,29 @@ type CardProps = Omit<Props, "items"> & {
   onPageChange: (page: number) => void;
 };
 
+type Note = { text: string; link?: { label: string; href: string } };
+
 const LOCK_MS = 5_000; // 5 seconds
 
-const OUTCOME_NOTES: Record<Exclude<ReviewOutcome, "ok">, string> = {
+const NOTES: Record<Exclude<ActionOutcome, "ok">, string> = {
   drift_changed: "This changed since you opened it. Check the latest changes.",
   no_access: "You have no access to this issue in Linear.",
+  reauth_required: "Reconnect Linear to comment.",
   linear_error: "Couldn't reach Linear. Try again.",
   error: "Couldn't save. Try again.",
 };
+
+function toNote(outcome: Exclude<ActionOutcome, "ok">): Note {
+  if (outcome !== "reauth_required") return { text: NOTES[outcome] };
+  const returnTo = `${location.pathname}${location.search}`;
+  return {
+    text: NOTES[outcome],
+    link: {
+      label: "Reconnect",
+      href: `/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`,
+    },
+  };
+}
 
 function DriftItemCard({
   item,
@@ -45,92 +77,133 @@ function DriftItemCard({
   fragment,
   loadDiff,
   review,
-  action,
+  comment,
+  onUnlink,
   className,
 }: CardProps) {
   const { id, drift } = item;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
   const [diff, setDiff] = useState<DriftDiff | null>(null);
   const [loads, setLoads] = useState(0);
+  const requested = useRef(-1);
   const [sending, setSending] = useState(false);
   const [locked, setLocked] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
   const load = useEffectEvent(() => loadDiff(id));
 
   useEffect(() => {
-    let current = true;
-    load()
-      .then((next) => current && setDiff(next))
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [loads]);
+    const element = rootRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(entry.isIntersecting),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
-  //TODO: add a loading state
+  // Loads once per reload
+  useEffect(() => {
+    if (!visible || requested.current === loads) return;
+    requested.current = loads;
+    load()
+      .then((next) => {
+        if (requested.current === loads) setDiff(next);
+      })
+      .catch(() => {});
+  }, [visible, loads]);
+
   useEffect(() => {
     if (!locked) return;
     const timer = setTimeout(() => setLocked(false), LOCK_MS);
     return () => clearTimeout(timer);
   }, [locked]);
 
-  const handleReview = async (side: DriftSide) => {
-    if (!review) return;
-    const { kind, at } = drift;
-    const issueUpdatedAt = diff?.issueUpdatedAt;
-    if (side === "issue" && !issueUpdatedAt) return;
-    const request: ReviewRequest =
-      side === "issue"
-        ? { side, kind, at, issueUpdatedAt: issueUpdatedAt! }
-        : { side, kind, at };
-
+  const run = async (send: () => Promise<ActionOutcome>) => {
     setSending(true);
     setNote(null);
-    const outcome = await review(id, request);
+    const outcome = await send();
     setSending(false);
     if (outcome === "ok") {
       setLocked(true);
       return;
     }
-    setNote(OUTCOME_NOTES[outcome]);
+    setNote(toNote(outcome));
     if (outcome === "drift_changed") setLoads((n) => n + 1);
   };
 
-  const disabled = sending || locked;
-  const canReviewIssue =
-    (drift.kind === "issue_changed" || drift.kind === "both_changed") &&
-    diff?.issueUpdatedAt !== undefined &&
-    !diff.issueUnavailable;
-  const canDismiss =
-    drift.kind === "spec_changed" || drift.kind === "both_changed";
+  const handleReview = (side: DriftSide) => {
+    if (!review) return;
+    const { kind, at } = drift;
+    if (side === "spec") {
+      void run(() => review(id, { side, kind, at }));
+      return;
+    }
+    const issueUpdatedAt = diff?.issueUpdatedAt;
+    if (!issueUpdatedAt) return;
+    void run(() => review(id, { side, kind, at, issueUpdatedAt }));
+  };
+
+  const handleComment = () => {
+    if (!comment) return;
+    const { kind, at } = drift;
+    void run(() => comment(id, { kind, at }));
+  };
+
+  const { kind } = drift;
+  const specKind = kind === "spec_changed" || kind === "both_changed";
+  const issueKind = kind === "issue_changed" || kind === "both_changed";
+  const busy = sending || locked;
+  // Buttons that act on what changed wait until the diff is shown
+  const loaded = diff !== null;
+
+  const menu: ReactNode[] = [];
+  if (review && specKind) {
+    menu.push(
+      <DropdownItem key="dismiss" onClick={() => handleReview("spec")}>
+        No update needed
+      </DropdownItem>,
+    );
+  }
+  if (onUnlink && kind === "text_deleted") {
+    menu.push(
+      <DropdownItem key="unlink" onClick={() => onUnlink(id)}>
+        Unlink
+      </DropdownItem>,
+    );
+  }
 
   return (
     <DriftCard
+      ref={rootRef}
       className={className}
       issue={item.issue}
       page={page}
       count={count}
       onPageChange={onPageChange}
+      menu={menu.length > 0 ? menu : undefined}
       action={
         <>
-          {review && canDismiss && (
+          {review && issueKind && !diff?.issueUnavailable && (
             <Button
               size="sm"
-              disabled={disabled}
-              onClick={() => handleReview("spec")}
-            >
-              Dismiss
-            </Button>
-          )}
-          {review && canReviewIssue && (
-            <Button
-              size="sm"
-              disabled={disabled}
+              disabled={busy || !diff?.issueUpdatedAt}
               onClick={() => handleReview("issue")}
             >
               Mark as reviewed
             </Button>
           )}
-          {action?.(id)}
+          {comment && (specKind || kind === "text_deleted") && (
+            <Button
+              size="sm"
+              disabled={busy || !loaded}
+              onClick={handleComment}
+            >
+              {kind === "text_deleted"
+                ? "Comment & unlink"
+                : "Comment on issue"}
+            </Button>
+          )}
         </>
       }
     >
@@ -139,10 +212,16 @@ function DriftItemCard({
           issueId={id}
           fragment={fragment}
           diff={diff}
-          fallback={KIND_LABELS[drift.kind]}
+          active={visible}
+          fallback={KIND_LABELS[kind]}
         />
       )}
-      {note && <p className={styles.note}>{note}</p>}
+      {note && (
+        <p className={styles.note}>
+          {note.text}{" "}
+          {note.link && <a href={note.link.href}>{note.link.label}</a>}
+        </p>
+      )}
     </DriftCard>
   );
 }

@@ -16,6 +16,7 @@ type Props = {
   issueId: string;
   fragment: Y.XmlFragment;
   diff: DriftDiff | null;
+  active: boolean;
   fallback: string;
 };
 
@@ -111,6 +112,7 @@ export default function DriftChanges({
   issueId,
   fragment,
   diff,
+  active,
   fallback,
 }: Props) {
   const [specText, setSpecText] = useState<string | null>(null);
@@ -118,7 +120,7 @@ export default function DriftChanges({
 
   // Recomputes the current spec text at most once per frame while typing
   useEffect(() => {
-    if (!hasSpec) return;
+    if (!hasSpec || !active) return;
     let frame = 0;
     const update = () => {
       cancelAnimationFrame(frame);
@@ -133,7 +135,7 @@ export default function DriftChanges({
       cancelAnimationFrame(frame);
       fragment.unobserveDeep(update);
     };
-  }, [fragment, issueId, hasSpec]);
+  }, [fragment, issueId, hasSpec, active]);
 
   const rows: Row[] = [];
   if (diff?.spec && specText !== null) {
