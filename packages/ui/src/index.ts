@@ -70,3 +70,9 @@ export { Sidebar } from "./components/Sidebar/Sidebar";
 export type { SidebarProps } from "./components/Sidebar/Sidebar";
 export { Kbd } from "./components/Kbd/Kbd";
 export type { KbdProps } from "./components/Kbd/Kbd";
+export { MenuGroupLabel, MenuItem } from "./components/Menu/Menu";
+export type {
+  MenuGroupLabelProps,
+  MenuItemProps,
+  MenuItemSize,
+} from "./components/Menu/Menu";
