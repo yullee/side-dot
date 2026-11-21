@@ -12,5 +12,6 @@
 @import "../components/Card/Card.css";
 @import "../components/Pager/Pager.css";
 @import "../components/FloatingToolbar/FloatingToolbar.css";
+@import "../components/SearchField/SearchField.css";
 @import "../components/Menu/Menu.css";
 @import "../components/Kbd/Kbd.css";
