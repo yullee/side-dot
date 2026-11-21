@@ -24,6 +24,11 @@
   pointer-events: none;
 }
 
+.pickerSelection {
+  background-color: Highlight;
+  color: HighlightText;
+}
+
 .highlight {
   box-decoration-break: clone;
   border-radius: 2px;

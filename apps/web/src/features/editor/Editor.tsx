@@ -5,7 +5,13 @@ import { undoInputRule } from "prosemirror-inputrules";
 import { keymap } from "prosemirror-keymap";
 import { EditorState } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
@@ -25,9 +31,14 @@ import DeletedTextSideBlock from "./DeletedTextSideBlock";
 import type { ActionOutcome } from "./DriftCards";
 import { headingRules } from "./headings";
 import { highlightIssue, issueHighlight } from "./issueHighlight";
-import IssueSearch, { type IssueResult } from "./IssueSearch";
 import LinkedIssues from "./LinkedIssues";
+import LinkIssuePicker, {
+  placePicker,
+  type PickerPosition,
+  type PickerRange,
+} from "./LinkIssuePicker";
 import { titleMeta } from "./meta";
+import { pickerSelection, showPickerSelection } from "./pickerSelection";
 import { FRAGMENT_NAME, schema } from "./schema";
 import SelectionToolbar from "./SelectionToolbar";
 import {
@@ -89,14 +100,18 @@ type Props = {
 export default function Editor({ documentId, token, meta }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const deletedTextRef = useRef<HTMLDivElement>(null);
-  const issueSearchRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const pickerRangeRef = useRef<PickerRange | null>(null);
+  const [picker, setPicker] = useState<{
+    view: EditorView;
+    position: PickerPosition;
+  } | null>(null);
   const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(
     null,
   );
   const viewRef = useRef<EditorView>(null);
   const tokenRef = useRef(token);
   const refreshTokenRef = useRef<() => Promise<boolean>>(null);
-  const [canLink, setCanLink] = useState(false);
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
   const [issues, setIssues] = useState<Record<string, IssueEntry>>({});
   const [drifts, setDrifts] = useState<Record<string, DriftEntry>>({});
@@ -107,14 +122,28 @@ export default function Editor({ documentId, token, meta }: Props) {
     new Set(),
   );
 
-  const linkIssue = (issue: IssueResult) => {
+  const openPicker = () => {
     const view = viewRef.current;
-    if (!view || !canLinkIssue(view.state)) return;
+    const container = bodyRef.current;
+    if (!view || !container || !canLinkIssue(view.state)) return;
     const { from, to } = view.state.selection;
-    const mark = schema.marks[ISSUE_LINK_MARK].create({ issueId: issue.id });
-    view.dispatch(view.state.tr.addMark(from, to, mark));
-    view.focus();
+    const range = { from, to };
+    pickerRangeRef.current = range;
+    setPicker({ view, position: placePicker(view, range, container) });
+    showPickerSelection(view, range);
   };
+
+  const getPickerRange = useCallback(() => pickerRangeRef.current, []);
+  const closePicker = useCallback(() => {
+    pickerRangeRef.current = null;
+    setPicker(null);
+    setSelectionRect(null);
+    const view = viewRef.current;
+    if (!view) return;
+    showPickerSelection(view, null);
+    view.focus();
+    dismissSelectionToolbar(view);
+  }, []);
 
   const unlinkIssue = async (issueId: string) => {
     const view = viewRef.current;
@@ -281,6 +310,7 @@ export default function Editor({ documentId, token, meta }: Props) {
         selectionToolbar(canLinkIssue, setSelectionRect),
         titleMeta(metaElement),
         issueHighlight(),
+        pickerSelection(),
         sideBlocks(
           (next) => setSlots((prev) => (isSameSlots(prev, next) ? prev : next)),
           deletedTextRef.current,
@@ -293,7 +323,13 @@ export default function Editor({ documentId, token, meta }: Props) {
       dispatchTransaction(this: EditorView, tr) {
         const next = this.state.apply(tr);
         this.updateState(next);
-        setCanLink(canLinkIssue(next));
+        const range = pickerRangeRef.current;
+        if (range && tr.docChanged) {
+          pickerRangeRef.current = {
+            from: tr.mapping.map(range.from, 1),
+            to: tr.mapping.map(range.to, -1),
+          };
+        }
         if (tr.docChanged) {
           const ids = linkedIssueIds(next);
           setLinkedIds((prev) => (prev.join() === ids.join() ? prev : ids));
@@ -331,12 +367,7 @@ export default function Editor({ documentId, token, meta }: Props) {
 
   return (
     <div>
-      <IssueSearch
-        canSelect={canLink}
-        onSelect={linkIssue}
-        inputRef={issueSearchRef}
-      />
-      <div className={styles.body}>
+      <div ref={bodyRef} className={styles.body}>
         <div ref={containerRef} className={styles.editor} />
         <div ref={deletedTextRef} className={styles.deletedText}>
           <DeletedTextSideBlock
@@ -349,13 +380,21 @@ export default function Editor({ documentId, token, meta }: Props) {
             onUnlink={unlinkIssue}
           />
         </div>
+        {picker && (
+          <LinkIssuePicker
+            view={picker.view}
+            position={picker.position}
+            getRange={getPickerRange}
+            onClose={closePicker}
+          />
+        )}
       </div>
       <LinkedIssues ids={linkedIds} issues={issues} />
       {metaElement && createPortal(meta, metaElement)}
-      {selectionRect && (
+      {selectionRect && !picker && (
         <SelectionToolbar
           rect={selectionRect}
-          onLinkIssue={() => issueSearchRef.current?.focus()}
+          onLinkIssue={openPicker}
           onEscape={() => {
             const view = viewRef.current;
             if (!view) return;
