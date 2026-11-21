@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getValidAccessToken } from "@side-dot/db/tokens";
 
-import { searchIssues } from "@/auth/linear";
+import { fetchIssueByIdentifier, searchIssues } from "@/auth/linear";
 import { getSession } from "@/auth/session";
+import { parseIssueIdentifier } from "@/lib/linear/issueIdentifier";
 
 const MAX_QUERY_LENGTH = 200;
 
@@ -24,7 +25,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const issues = await searchIssues(token.token, q);
+    const identifier = parseIssueIdentifier(q);
+    const issues = identifier
+      ? await fetchIssueByIdentifier(token.token, identifier)
+      : await searchIssues(token.token, q);
     return NextResponse.json(
       { issues },
       { headers: { "Cache-Control": "no-store" } },

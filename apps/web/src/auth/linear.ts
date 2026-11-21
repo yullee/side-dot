@@ -1,5 +1,7 @@
 // Linear OAuth: https://linear.app/developers/oauth-2-0-authentication
 
+import type { IssueStatus } from "@side-dot/shared";
+
 const SCOPE = "read,issues:create,comments:create";
 export const STATE_COOKIE = "oauth_state";
 
@@ -123,36 +125,87 @@ export type IssueSearchResult = {
   id: string;
   identifier: string;
   title: string;
+  status: IssueStatus;
+  stateColor: string;
 };
 
-const ISSUE_FIELDS = "nodes { id identifier title }";
+type IssueNode = {
+  id: string;
+  identifier: string;
+  title: string;
+  state: { type: string; color: string };
+};
 
-export async function searchIssues(
+const ISSUE_FIELDS = "id identifier title state { type color }";
+
+const STATUSES: readonly string[] = [
+  "backlog",
+  "unstarted",
+  "started",
+  "completed",
+  "canceled",
+  "triage",
+] satisfies IssueStatus[];
+
+function toSearchResult(node: IssueNode): IssueSearchResult {
+  const { type } = node.state;
+  let status: IssueStatus = "backlog";
+  if (type === "duplicate") status = "canceled";
+  else if (STATUSES.includes(type)) status = type as IssueStatus;
+  return {
+    id: node.id,
+    identifier: node.identifier,
+    title: node.title,
+    status,
+    stateColor: node.state.color,
+  };
+}
+
+async function queryLinear<T>(
   accessToken: string,
-  term: string,
-): Promise<IssueSearchResult[]> {
-  const query = term
-    ? `query ($term: String!) { result: searchIssues(term: $term, first: 20) { ${ISSUE_FIELDS} } }`
-    : `query { result: issues(first: 20, orderBy: updatedAt) { ${ISSUE_FIELDS} } }`;
-
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<{ data?: T; errors?: { message: string }[] }> {
   const response = await fetch("https://api.linear.app/graphql", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ query, variables: term ? { term } : {} }),
+    body: JSON.stringify({ query, variables }),
   });
   if (!response.ok) {
-    throw new Error(`issue search failed: ${response.status}`);
+    throw new Error(`linear query failed: ${response.status}`);
   }
+  return response.json();
+}
 
-  const body = (await response.json()) as {
-    data?: { result: { nodes: IssueSearchResult[] } };
-    errors?: { message: string }[];
-  };
+export async function searchIssues(
+  accessToken: string,
+  term: string,
+): Promise<IssueSearchResult[]> {
+  const query = term
+    ? `query ($term: String!) { result: searchIssues(term: $term, first: 20) { nodes { ${ISSUE_FIELDS} } } }`
+    : `query { result: issues(first: 20, orderBy: updatedAt) { nodes { ${ISSUE_FIELDS} } } }`;
+  const body = await queryLinear<{ result: { nodes: IssueNode[] } }>(
+    accessToken,
+    query,
+    term ? { term } : {},
+  );
   if (!body.data) {
     throw new Error(`issue search failed: ${body.errors?.[0]?.message}`);
   }
-  return body.data.result.nodes;
+  return body.data.result.nodes.map(toSearchResult);
+}
+
+export async function fetchIssueByIdentifier(
+  accessToken: string,
+  identifier: string,
+): Promise<IssueSearchResult[]> {
+  const body = await queryLinear<{ issue: IssueNode | null }>(
+    accessToken,
+    `query ($id: String!) { issue(id: $id) { ${ISSUE_FIELDS} } }`,
+    { id: identifier },
+  );
+  return body.data?.issue ? [toSearchResult(body.data.issue)] : [];
 }
