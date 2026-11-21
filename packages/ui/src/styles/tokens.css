@@ -219,6 +219,7 @@
     --header-pad-x: var(--space-6);
 
     /* Stacking */
+    --z-popover: 1100;
     --z-floating-toolbar: 1200;
   }
 

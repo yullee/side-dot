@@ -1,0 +1,15 @@
+@layer essenti {
+  .es-popover {
+    display: flex;
+    z-index: var(--z-popover);
+    position: absolute;
+    flex-direction: column;
+    overflow: hidden;
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-overlay);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+  }
+}
