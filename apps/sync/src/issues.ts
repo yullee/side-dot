@@ -70,6 +70,7 @@ export class RoomIssues {
   private readonly map: Y.Map<IssueEntry>;
   private readonly fragment: Y.XmlFragment;
   private readonly loading = new Set<string>();
+  private readonly refetchQueue = new Set<string>();
   readonly drifts: RoomDrifts;
   private ownerId?: Promise<string | null>;
   private timer?: NodeJS.Timeout;
@@ -150,6 +151,21 @@ export class RoomIssues {
     this.write(() => this.map.delete(issueId));
   }
 
+  async refetch(issueId: string) {
+    if (!this.map.has(issueId)) return;
+    if (this.loading.has(issueId)) {
+      this.refetchQueue.add(issueId);
+      return;
+    }
+    await this.load([issueId]);
+  }
+
+  markRemoved(issueId: string) {
+    if (!this.map.has(issueId)) return;
+    if (this.loading.has(issueId)) this.refetchQueue.add(issueId);
+    this.write(() => this.map.set(issueId, { loadState: "not_found" }));
+  }
+
   private async loadNew() {
     const linkedText = extractLinkedText(this.fragment);
     const spec = this.drifts.updateSpec(linkedText);
@@ -198,6 +214,8 @@ export class RoomIssues {
     } finally {
       for (const id of ids) this.loading.delete(id);
     }
+    const queued = ids.filter((id) => this.refetchQueue.delete(id));
+    if (queued.length > 0 && !this.destroyed) await this.load(queued);
   }
 
   private async save(issues: LinearIssue[]) {

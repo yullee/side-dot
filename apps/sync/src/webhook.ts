@@ -3,8 +3,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { roomsWithIssue } from "./issues.ts";
+import { getRoomIssues } from "./rooms.ts";
+
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MB
 const MAX_AGE_MS = 60_000; // 1 minute
+const BATCH_MS = 500;
+
+const pending = new Map<string, NodeJS.Timeout>();
 
 export type IssueEvent = { action: string; issueId: string };
 
@@ -103,6 +109,32 @@ async function verify(req: IncomingMessage): Promise<Verification> {
   };
 }
 
+function apply(issueId: string, action: string) {
+  for (const documentId of roomsWithIssue(issueId)) {
+    const issues = getRoomIssues(documentId);
+    if (!issues) continue;
+    if (action === "remove") {
+      issues.markRemoved(issueId);
+      continue;
+    }
+    issues.refetch(issueId).catch((err) => {
+      console.error(`[webhook] room=${documentId} refetch failed`, err);
+    });
+  }
+}
+
+function schedule({ action, issueId }: IssueEvent) {
+  const id = issueId.toLowerCase();
+  clearTimeout(pending.get(id));
+  pending.set(
+    id,
+    setTimeout(() => {
+      pending.delete(id);
+      apply(id, action);
+    }, BATCH_MS),
+  );
+}
+
 export async function handleWebhook(req: IncomingMessage, res: ServerResponse) {
   let verification: Verification;
   try {
@@ -120,4 +152,5 @@ export async function handleWebhook(req: IncomingMessage, res: ServerResponse) {
   }
   const { action, issueId } = verification.event;
   console.log(`[webhook] verified ${action} issue=${issueId}`);
+  schedule(verification.event);
 }
