@@ -66,6 +66,16 @@ Only Linear workspaces listed in `ALLOWED_IDS` can log in.
 ALLOWED_IDS=<id1>,<id2>
 ```
 
+## Linear webhook
+
+Linear sends issue webhooks to the sync server at `POST /webhooks/linear`.
+Set the webhook's signing secret as `LINEAR_WEBHOOK_SECRET`, and list the workspaces to handle in `ALLOWED_ORG_IDS`:
+
+```
+LINEAR_WEBHOOK_SECRET=<signing secret>
+ALLOWED_ORG_IDS=<id1>,<id2>
+```
+
 ## Encryption keys
 
 Linear tokens are stored encrypted. `TOKEN_ENCRYPTION_KEYS` holds the keys as `version:key`, separated by commas:

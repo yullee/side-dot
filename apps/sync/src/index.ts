@@ -7,6 +7,7 @@ import { handleApi } from "./api.ts";
 import { getSecret } from "./auth.ts";
 import { flushAll } from "./persistence.ts";
 import { handleConnection } from "./rooms.ts";
+import { getWebhookSecret, handleWebhook } from "./webhook.ts";
 import { getWebOrigin } from "./webOrigin.ts";
 
 const PORT = Number(process.env.PORT ?? 1234);
@@ -14,9 +15,10 @@ const HOST = process.env.HOST ?? "127.0.0.1";
 const MAX_PAYLOAD = 10 * 1024 * 1024; // 10 MB, down from the 100 MB default
 const HEALTH_TIMEOUT_MS = 2000;
 
-// Throw at startup if SYNC_TOKEN_SECRET or WEB_ORIGIN is missing
+// Throw at startup if a required variable is missing
 getSecret();
 getWebOrigin();
+getWebhookSecret();
 
 async function isDatabaseUp(): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined;
@@ -34,6 +36,10 @@ async function isDatabaseUp(): Promise<boolean> {
 }
 
 const server = http.createServer(async (req, res) => {
+  if (req.method === "POST" && req.url === "/webhooks/linear") {
+    await handleWebhook(req, res);
+    return;
+  }
   if (req.url !== "/healthz") {
     await handleApi(req, res);
     return;
