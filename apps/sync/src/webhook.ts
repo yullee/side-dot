@@ -3,6 +3,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { isAllowlisted } from "@side-dot/shared/allowlist";
+
 import { roomsWithIssue } from "./issues.ts";
 import { getRoomIssues } from "./rooms.ts";
 
@@ -30,14 +32,6 @@ export function getWebhookSecret(): string {
   const secret = process.env.LINEAR_WEBHOOK_SECRET;
   if (!secret) throw new Error("LINEAR_WEBHOOK_SECRET must be set");
   return secret;
-}
-
-function isAllowedOrg(organizationId: string): boolean {
-  const ids = (process.env.ALLOWED_ORG_IDS ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  return ids.includes(organizationId);
 }
 
 async function readBody(req: IncomingMessage): Promise<Buffer | null> {
@@ -97,7 +91,7 @@ async function verify(req: IncomingMessage): Promise<Verification> {
   if (Math.abs(Date.now() - payload.webhookTimestamp) > MAX_AGE_MS) {
     return { ok: false, status: 401, reason: "stale" };
   }
-  if (!isAllowedOrg(payload.organizationId)) {
+  if (!isAllowlisted(payload.organizationId)) {
     return { ok: false, status: 200, reason: "other_org" };
   }
   if (payload.type !== "Issue") {

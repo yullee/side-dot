@@ -60,20 +60,19 @@ pnpm dev   # web + sync server
 
 ## Allowed workspaces
 
-Only Linear workspaces listed in `ALLOWED_IDS` can log in.
+Only Linear workspaces listed in `ALLOWED_ORG_IDS` can log in.
 
 ```
-ALLOWED_IDS=<id1>,<id2>
+ALLOWED_ORG_IDS=<id1>,<id2>
 ```
 
 ## Linear webhook
 
 Linear sends issue webhooks to the sync server at `POST /webhooks/linear`.
-Set the webhook's signing secret as `LINEAR_WEBHOOK_SECRET`, and list the workspaces to handle in `ALLOWED_ORG_IDS`:
+Set the webhook's signing secret as `LINEAR_WEBHOOK_SECRET`:
 
 ```
 LINEAR_WEBHOOK_SECRET=<signing secret>
-ALLOWED_ORG_IDS=<id1>,<id2>
 ```
 
 ## Encryption keys

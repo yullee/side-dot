@@ -2,6 +2,7 @@ import http from "node:http";
 import { WebSocketServer } from "ws";
 
 import { getPool } from "@side-dot/db";
+import { assertAllowlisted } from "@side-dot/shared/allowlist";
 
 import { handleApi } from "./api.ts";
 import { getSecret } from "./auth.ts";
@@ -19,6 +20,7 @@ const HEALTH_TIMEOUT_MS = 2000;
 getSecret();
 getWebOrigin();
 getWebhookSecret();
+assertAllowlisted();
 
 async function isDatabaseUp(): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined;

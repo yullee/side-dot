@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { upsertOrganization } from "@side-dot/db";
 import { upsertUser } from "@side-dot/db/tokens";
+import { isAllowlisted } from "@side-dot/shared/allowlist";
 
-import { isAllowlisted } from "@/auth/allowlist";
 import { exchangeCode, fetchViewer, STATE_COOKIE } from "@/auth/linear";
 import { RETURN_TO_COOKIE, toSafePath } from "@/auth/returnTo";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/auth/session";
