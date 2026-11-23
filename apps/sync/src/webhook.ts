@@ -29,7 +29,7 @@ type Payload = {
 };
 
 export function getWebhookSecret(): string {
-  const secret = process.env.LINEAR_WEBHOOK_SECRET;
+  const secret = process.env.LINEAR_WEBHOOK_SECRET?.trim();
   if (!secret) throw new Error("LINEAR_WEBHOOK_SECRET must be set");
   return secret;
 }
