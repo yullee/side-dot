@@ -45,8 +45,7 @@ async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   return Buffer.concat(chunks);
 }
 
-function isSigned(body: Buffer, signature: unknown): boolean {
-  if (typeof signature !== "string") return false;
+function isSigned(body: Buffer, signature: string): boolean {
   const expected = createHmac("sha256", getWebhookSecret())
     .update(body)
     .digest();
@@ -80,7 +79,11 @@ function isPayload(body: unknown): body is Payload {
 async function verify(req: IncomingMessage): Promise<Verification> {
   const body = await readBody(req);
   if (!body) return { ok: false, status: 413, reason: "too_large" };
-  if (!isSigned(body, req.headers["linear-signature"])) {
+  const signature = req.headers["linear-signature"];
+  if (typeof signature !== "string" || signature === "") {
+    return { ok: false, status: 401, reason: "missing_signature" };
+  }
+  if (!isSigned(body, signature)) {
     return { ok: false, status: 401, reason: "bad_signature" };
   }
 
@@ -89,7 +92,7 @@ async function verify(req: IncomingMessage): Promise<Verification> {
     return { ok: false, status: 200, reason: "bad_payload" };
   }
   if (Math.abs(Date.now() - payload.webhookTimestamp) > MAX_AGE_MS) {
-    return { ok: false, status: 401, reason: "stale" };
+    return { ok: false, status: 401, reason: "stale_timestamp" };
   }
   if (!isAllowlisted(payload.organizationId)) {
     return { ok: false, status: 200, reason: "other_org" };
