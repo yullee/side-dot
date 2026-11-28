@@ -15,7 +15,7 @@
     "@side-dot/shared": "workspace:*",
     "diff": "^9.0.0",
     "jose": "^6.2.15",
-    "next": "16.4.2",
+    "next": "16.4.5",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-inputrules": "^1.5.1",
     "prosemirror-keymap": "^1.2.3",
