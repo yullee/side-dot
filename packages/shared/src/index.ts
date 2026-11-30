@@ -39,6 +39,18 @@ export type DriftSide = "spec" | "issue";
 export type ReviewRequest = DriftEntry &
   ({ side: "spec" } | { side: "issue"; issueUpdatedAt: string });
 
+export type PresenceUser = {
+  id: string; // Linear user id
+  name: string;
+  avatarUrl: string | null;
+};
+
+export type PresenceState = {
+  user: PresenceUser;
+  section: string | null;
+  cursor?: { anchor: unknown; head: unknown } | null;
+};
+
 export const FRAGMENT_NAME = "prosemirror";
 export const TITLE_NODE = "title";
 export const ISSUE_LINK_MARK = "issueLink";

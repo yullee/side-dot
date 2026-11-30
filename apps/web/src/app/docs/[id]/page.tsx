@@ -8,6 +8,8 @@ import { createToken } from "@/auth/sync";
 import { AppPage } from "@/components/AppPage/AppPage";
 import { DocumentMeta } from "@/features/document/DocumentMeta";
 import Editor from "@/features/editor/Editor";
+import { PresenceAvatars } from "@/features/presence/PresenceAvatars";
+import { PresenceProvider } from "@/features/presence/PresenceProvider";
 import { getTimezone } from "@/lib/timezone/getTimezone";
 
 export default async function DocumentPage({
@@ -30,17 +32,25 @@ export default async function DocumentPage({
   });
 
   return (
-    <AppPage
-      header={{
-        title: document.title,
-        parent: { label: "Documents", href: "/docs" },
-      }}
-    >
-      <Editor
-        documentId={document.id}
-        token={token}
-        meta={<DocumentMeta document={document} timezone={timezone} />}
-      />
-    </AppPage>
+    <PresenceProvider>
+      <AppPage
+        header={{
+          title: document.title,
+          parent: { label: "Documents", href: "/docs" },
+          end: <PresenceAvatars />,
+        }}
+      >
+        <Editor
+          documentId={document.id}
+          token={token}
+          user={{
+            id: session.userId,
+            name: session.name,
+            avatarUrl: session.avatarUrl,
+          }}
+          meta={<DocumentMeta document={document} timezone={timezone} />}
+        />
+      </AppPage>
+    </PresenceProvider>
   );
 }

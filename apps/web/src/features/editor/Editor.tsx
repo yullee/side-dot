@@ -17,6 +17,7 @@ import { redo, undo, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
 
+import { Avatar } from "@essenti/ui";
 import {
   DRIFTS_MAP_NAME,
   ISSUE_LINK_MARK,
@@ -24,8 +25,19 @@ import {
   type DriftDiff,
   type DriftEntry,
   type IssueEntry,
+  type PresenceUser,
   type ReviewRequest,
 } from "@side-dot/shared";
+
+import { bindPresence } from "@/features/presence/presence";
+import {
+  cursorLabels,
+  presenceGutter,
+  remoteCursors,
+  sectionTracker,
+  type GutterSlot,
+} from "@/features/presence/presencePlugins";
+import { useSetPresence } from "@/features/presence/PresenceProvider";
 
 import DeletedTextSideBlock from "./DeletedTextSideBlock";
 import type { ActionOutcome } from "./DriftCards";
@@ -91,13 +103,26 @@ function isSameSlots(a: SideBlockSlot[], b: SideBlockSlot[]): boolean {
   );
 }
 
+function isSameGutter(a: GutterSlot[], b: GutterSlot[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (slot, index) =>
+        slot.element === b[index].element &&
+        JSON.stringify(slot.user) === JSON.stringify(b[index].user),
+    )
+  );
+}
+
 type Props = {
   documentId: string;
   token: string;
+  user: PresenceUser;
   meta: ReactNode;
 };
 
-export default function Editor({ documentId, token, meta }: Props) {
+export default function Editor({ documentId, token, user, meta }: Props) {
+  const { id: userId, name: userName, avatarUrl: userAvatarUrl } = user;
   const containerRef = useRef<HTMLDivElement>(null);
   const deletedTextRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -121,6 +146,8 @@ export default function Editor({ documentId, token, meta }: Props) {
   const [pendingUnlinks, setPendingUnlinks] = useState<ReadonlySet<string>>(
     new Set(),
   );
+  const [gutterSlots, setGutterSlots] = useState<GutterSlot[]>([]);
+  const setPresence = useSetPresence();
 
   const openPicker = () => {
     const view = viewRef.current;
@@ -267,6 +294,7 @@ export default function Editor({ documentId, token, meta }: Props) {
     const provider = new WebsocketProvider(SYNC_URL, documentId, ydoc, {
       params: { token },
     });
+    const { awareness } = provider;
     const fragment = ydoc.getXmlFragment(FRAGMENT_NAME);
     const metaElement = document.createElement("div");
     setMetaElement(metaElement);
@@ -297,6 +325,12 @@ export default function Editor({ documentId, token, meta }: Props) {
       schema,
       plugins: [
         ySyncPlugin(fragment),
+        remoteCursors(awareness, userId),
+        cursorLabels(awareness),
+        sectionTracker(awareness),
+        presenceGutter(awareness, userId, (next) =>
+          setGutterSlots((prev) => (isSameGutter(prev, next) ? prev : next)),
+        ),
         yUndoPlugin(),
         keymap({
           "Mod-z": undo,
@@ -321,6 +355,7 @@ export default function Editor({ documentId, token, meta }: Props) {
     const view = new EditorView(containerRef.current, {
       state,
       dispatchTransaction(this: EditorView, tr) {
+        if (this.isDestroyed) return;
         const next = this.state.apply(tr);
         this.updateState(next);
         const range = pickerRangeRef.current;
@@ -353,17 +388,25 @@ export default function Editor({ documentId, token, meta }: Props) {
     const updateDrifts = () => setDrifts(driftsMap.toJSON());
     driftsMap.observe(updateDrifts);
 
+    const unbindPresence = bindPresence(
+      awareness,
+      { id: userId, name: userName, avatarUrl: userAvatarUrl },
+      setPresence,
+    );
+
     return () => {
       clearInterval(refreshTimer);
       refreshTokenRef.current = null;
       issuesMap.unobserve(updateIssues);
       driftsMap.unobserve(updateDrifts);
+      unbindPresence();
+      setGutterSlots([]);
       viewRef.current = null;
       view.destroy();
       provider.destroy();
       ydoc.destroy();
     };
-  }, [documentId, token]);
+  }, [documentId, token, userId, userName, userAvatarUrl, setPresence]);
 
   return (
     <div>
@@ -402,6 +445,19 @@ export default function Editor({ documentId, token, meta }: Props) {
             view.focus();
           }}
         />
+      )}
+      {gutterSlots.map(({ clientId, element, user: editor }) =>
+        createPortal(
+          <Avatar
+            name={editor.name}
+            src={editor.avatarUrl}
+            size="xs"
+            aria-hidden="true"
+            title={`${editor.name} is editing`}
+          />,
+          element,
+          clientId,
+        ),
       )}
       {slots.map(({ element, ids }, index) =>
         createPortal(
