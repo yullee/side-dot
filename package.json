@@ -8,7 +8,8 @@
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:migrate": "pnpm --filter @side-dot/db migrate"
+    "db:migrate": "pnpm --filter @side-dot/db migrate",
+    "tunnel": "sh -c 'set -a; . ./.env; set +a; ngrok http 1234 --url=\"https://${NGROK_DOMAIN:?set NGROK_DOMAIN in .env}\" --traffic-policy-file=ngrok-policy.yml'"
   },
   "packageManager": "pnpm@10.27.0",
   "private": true,

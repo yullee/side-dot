@@ -75,6 +75,16 @@ Set the webhook's signing secret as `LINEAR_WEBHOOK_SECRET`:
 LINEAR_WEBHOOK_SECRET=<signing secret>
 ```
 
+Each webhook has its own secret, so production and local use different ones.
+
+### Local (ngrok)
+
+Linear can't reach `localhost`, so locally the webhook goes through an ngrok tunnel. `ngrok-policy.yml` lets only `POST /webhooks/linear` through.
+
+1. Copy `.env.example` to `.env` at the repo root and set `NGROK_DOMAIN` to your ngrok static domain, without `https://`.
+2. In Linear (Settings → API → Webhooks), create a webhook for Issues with the URL `https://<NGROK_DOMAIN>/webhooks/linear`, and put its signing secret in `apps/sync/.env`.
+3. With the sync server running, run `pnpm tunnel` in another terminal.
+
 ## Encryption keys
 
 Linear tokens are stored encrypted. `TOKEN_ENCRYPTION_KEYS` holds the keys as `version:key`, separated by commas:
