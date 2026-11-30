@@ -80,3 +80,9 @@ export { Popover } from "./components/Popover/Popover";
 export type { PopoverProps } from "./components/Popover/Popover";
 export { SearchField } from "./components/SearchField/SearchField";
 export type { SearchFieldProps } from "./components/SearchField/SearchField";
+export { Tooltip } from "./components/Tooltip/Tooltip";
+export type {
+  TooltipAlign,
+  TooltipProps,
+  TooltipSide,
+} from "./components/Tooltip/Tooltip";

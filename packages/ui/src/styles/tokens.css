@@ -221,6 +221,7 @@
     /* Stacking */
     --z-popover: 1100;
     --z-floating-toolbar: 1200;
+    --z-tooltip: 1300;
   }
 
   /* Focus ring */
