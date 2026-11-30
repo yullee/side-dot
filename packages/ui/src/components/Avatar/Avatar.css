@@ -18,9 +18,15 @@
   }
 
   .es-avatar[data-size="sm"] {
-    width: 24px;
-    height: 24px;
-    font-size: 10px;
+    width: 28px;
+    height: 28px;
+    font-size: var(--font-size-micro);
+  }
+
+  .es-avatar[data-size="xs"] {
+    width: 20px;
+    height: 20px;
+    font-size: 9px;
   }
 
   .es-avatar img {

@@ -5,7 +5,7 @@ import { useState, type ComponentProps } from "react";
 export interface AvatarProps extends Omit<ComponentProps<"span">, "children"> {
   name: string;
   src?: string | null;
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
 }
 
 function initials(name: string) {
